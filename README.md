@@ -9,7 +9,37 @@ The original is a client-side React app with two tools:
 
 It stores everything in the browser's `localStorage`. This project keeps both tools working the same way, then adds user accounts and a database so crosshairs and sensitivity setups can be saved, reopened on any device and shared by link.
 
-The work is split into steps. Each step is one (or a few) git commits and has its own section in the [step log](#step-log) below, describing what was done and how it works.
+The work is split into steps. Each step has its own branch and its own section in the [step log](#step-log) below, describing what was done and how it works.
+
+## Assignment rules
+
+This is a school project. The rules:
+
+1. The finished app goes on GitHub, in a folder named after the author's surname.
+2. Commits and pull requests are required.
+3. The app is a Laravel application built as MVC.
+4. The last pull request is due before the first lesson after the Christmas holidays.
+5. It has a simple registration and login.
+
+How the project meets them:
+
+- **MVC:** models are Eloquent classes in `app/Models`, controllers are in `app/Http/Controllers`, and the views are React pages in `resources/js/pages`, which controllers render with Inertia (`Inertia::render()`).
+- **Registration and login:** the Laravel React starter kit's authentication (Laravel Fortify), translated to Czech in step 5.
+- **Commits and pull requests:** see [Workflow](#workflow).
+
+## Workflow
+
+The repository is local until the end, then it is pushed into the author's folder in the shared class repository.
+
+- Every step is done on its own branch, named `step-N-short-name` (for example `step-3-ui`).
+- A step's branch is merged into `main` with a merge commit (`git merge --no-ff`), which is what accepting a pull request does on GitHub. `main` only ever receives merges.
+- Step branches are kept after merging, so each one can still be opened as a real pull request on GitHub at the end.
+
+See the history with:
+
+```bash
+git log --oneline --graph --all
+```
 
 ## Stack
 
@@ -70,7 +100,10 @@ and open http://localhost:8000. This runs the Laravel server, the queue worker a
 | 6    | Save crosshairs to your account, reopen, rename, delete              | planned |
 | 7    | Save sensitivity setups to your account                              | planned |
 | 8    | Sharing: public link for a crosshair, gallery of public crosshairs   | planned |
-| 9    | Deploy to Laravel Cloud                                              | planned |
+| 9    | Hand-in: push to the shared class repository in the surname folder, open the pull requests | planned |
+| 10   | Optional, after the deadline: deploy to Laravel Cloud               | planned |
+
+Step 9 has to be finished before the first lesson after the Christmas holidays.
 
 The tools stay usable without an account at every step. An account only adds saving to the database and sharing.
 
@@ -92,12 +125,12 @@ The tools stay usable without an account at every step. An account only adds sav
    - `--react` gives React + TypeScript + Inertia + Tailwind 4, the same frontend stack as the original, plus ready-made login and registration.
    - `--database=sqlite` keeps the database in one file, `database/database.sqlite`, so nothing else has to be installed.
    - `--boost` installs Laravel Boost: guidelines for AI assistants (`AGENTS.md`), an MCP server and skills in `.claude/skills`.
-3. Installed the Laravel Cloud CLI (`composer global require laravel/cloud-cli`) and its agent skill (`cloud skills:install`) for step 9.
+3. Installed the Laravel Cloud CLI (`composer global require laravel/cloud-cli`) and its agent skill (`cloud skills:install`) for the optional deploy in step 10.
 4. Renamed the project to **Crosshair-bridge-laravel**:
    - folder `C:\Users\TheSp\Crosshair-bridge-laravel`
    - Composer package `spartytech/crosshair-bridge-laravel` in `composer.json`
    - `APP_NAME="Crosshair Bridge"` in `.env` and `.env.example`, which is the name shown in the browser tab and in emails
-5. Created the git repository on branch `main`. The first commit is the untouched starter kit, so every later change can be compared against it.
+5. Created the git repository on branch `main`. The first commit is the untouched starter kit, so every later change can be compared against it. This step's commits are on branch `step-1-foundation`.
 6. Wrote this README.
 
 **How it works**
@@ -147,7 +180,7 @@ The starter kit's welcome page opens at http://localhost:8000. `php artisan test
    - `codes.test.ts`: `new Array(18).fill(0)` became `Array.from({ length: 18 }, () => 0)`.
 5. Added `npm test`, which runs the tests with Vitest (bundled in Vite+, so no new package).
 
-Nothing uses this code yet. Step 3 connects it to the pages.
+Nothing uses this code yet. Step 3 connects it to the pages. This step's commit is on branch `step-2-conversion-logic`.
 
 **How it works**
 
