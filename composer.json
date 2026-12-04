@@ -1,8 +1,8 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/react-starter-kit",
+    "name": "spartytech/crosshair-bridge-laravel",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "Crosshair Bridge rebuilt on Laravel: crosshair and mouse sensitivity converter for aim trainers, with accounts and a database.",
     "keywords": [
         "laravel",
         "framework"
