@@ -1,0 +1,123 @@
+# Crosshair-bridge-laravel
+
+A rebuild of [Crosshair Bridge](https://github.com/spartytech/Crosshair-Bridge) on Laravel, with a database behind it.
+
+The original is a client-side React app with two tools:
+
+- **Crosshair** converts crosshairs from CS2, Valorant, Overwatch 2 and custom designs into transparent PNGs for **Kovaak's** and **Aim Lab**.
+- **Sensitivity** converts mouse sensitivity between CS2, Valorant, Overwatch 2, Apex Legends, Call of Duty, Rainbow Six Siege and Fortnite.
+
+It stores everything in the browser's `localStorage`. This project keeps both tools working the same way, then adds user accounts and a database so crosshairs and sensitivity setups can be saved, reopened on any device and shared by link.
+
+The work is split into steps. Each step is one (or a few) git commits and has its own section in the [step log](#step-log) below, describing what was done and how it works.
+
+## Stack
+
+| Part      | What                                                        |
+| --------- | ----------------------------------------------------------- |
+| Backend   | Laravel 13, PHP 8.5                                         |
+| Frontend  | React 19, TypeScript, Tailwind CSS 4, via Inertia.js v3     |
+| Build     | Vite+ (`vp`), which also bundles Vitest for the JS tests    |
+| Database  | SQLite locally (`database/database.sqlite`)                 |
+| Auth      | Laravel Fortify, from the Laravel React starter kit         |
+| Tests     | PHPUnit (PHP), Vitest (TypeScript)                          |
+| AI tools  | Laravel Boost (guidelines, MCP server, agent skills)        |
+
+The app's interface is in Czech, like the original.
+
+## Getting started
+
+You need PHP 8.3+ (this machine has 8.5 from [php.new](https://php.new)), Composer and Node.js with npm.
+
+First time, on a fresh clone:
+
+```bash
+composer run setup
+```
+
+This installs PHP and npm packages, creates `.env`, generates the app key, runs the database migrations and builds the frontend.
+
+Then, every time you work on it:
+
+```bash
+composer run dev
+```
+
+and open http://localhost:8000. This runs the Laravel server, the queue worker and the Vite dev server together. Stop it with `Ctrl+C`.
+
+## Commands
+
+| Command                     | What it does                                                      |
+| --------------------------- | ----------------------------------------------------------------- |
+| `composer run dev`          | everything needed for development, at http://localhost:8000      |
+| `npm test`                  | TypeScript tests (code parsers, pixel layout, sensitivity math)  |
+| `php artisan test`          | PHP tests (pages, auth, later the database features)             |
+| `composer test`             | PHP style check, PHPStan and PHP tests                           |
+| `npm run check`             | formats and lints the TypeScript (`npm run check:fix` to fix)    |
+| `npm run types:check`       | TypeScript type check only                                       |
+| `npm run build`             | production build of the frontend into `public/build`             |
+| `php artisan migrate`       | applies new database migrations                                  |
+
+## Roadmap
+
+| Step | Goal                                                                 | Status  |
+| ---- | -------------------------------------------------------------------- | ------- |
+| 1    | Project foundation: Laravel app, name, git repository, this README  | done    |
+| 2    | Port the conversion logic (code parsers, pixel model, sensitivity)  | next    |
+| 3    | Port the UI: both tools as pages, same look and behavior as before  | planned |
+| 4    | Database design: tables, models and factories for saved items       | planned |
+| 5    | Accounts in Czech: register, log in, profile, "My saved" page        | planned |
+| 6    | Save crosshairs to your account, reopen, rename, delete              | planned |
+| 7    | Save sensitivity setups to your account                              | planned |
+| 8    | Sharing: public link for a crosshair, gallery of public crosshairs   | planned |
+| 9    | Deploy to Laravel Cloud                                              | planned |
+
+The tools stay usable without an account at every step. An account only adds saving to the database and sharing.
+
+## Step log
+
+### Step 1: Project foundation
+
+**Goal:** a working Laravel application with the right name, under version control, with a plan.
+
+**What was done**
+
+1. Installed PHP 8.5, Composer and the Laravel installer with [php.new](https://php.new). The php.new script did not finish on this machine, so the Laravel installer was installed with `composer global require laravel/installer`, and these two folders were added to the user `PATH`:
+   - `%USERPROFILE%\.config\herd-lite\bin` (PHP and Composer)
+   - `%APPDATA%\Composer\vendor\bin` (the `laravel` and `cloud` commands)
+2. Created the app with the Laravel React starter kit:
+   ```bash
+   laravel new example-app --database=sqlite --react --npm --boost --no-interaction
+   ```
+   - `--react` gives React + TypeScript + Inertia + Tailwind 4, the same frontend stack as the original, plus ready-made login and registration.
+   - `--database=sqlite` keeps the database in one file, `database/database.sqlite`, so nothing else has to be installed.
+   - `--boost` installs Laravel Boost: guidelines for AI assistants (`AGENTS.md`), an MCP server and skills in `.claude/skills`.
+3. Installed the Laravel Cloud CLI (`composer global require laravel/cloud-cli`) and its agent skill (`cloud skills:install`) for step 9.
+4. Renamed the project to **Crosshair-bridge-laravel**:
+   - folder `C:\Users\TheSp\Crosshair-bridge-laravel`
+   - Composer package `spartytech/crosshair-bridge-laravel` in `composer.json`
+   - `APP_NAME="Crosshair Bridge"` in `.env` and `.env.example`, which is the name shown in the browser tab and in emails
+5. Created the git repository on branch `main`. The first commit is the untouched starter kit, so every later change can be compared against it.
+6. Wrote this README.
+
+**How it works**
+
+- Laravel serves every page. A route in `routes/web.php` names a React page in `resources/js/pages`, and Inertia renders it in the browser, so there is no separate API to maintain.
+- `.env` holds machine-specific settings and secrets and is not committed. `.env.example` is the committed template.
+- The AI-assistant files (`AGENTS.md`, `CLAUDE.md`, `.claude/`, `.mcp.json`, `boost.json`) are ignored by git on purpose, as the starter kit sets it up. On another machine, run `php artisan boost:install` to recreate them.
+
+**Check it**
+
+```bash
+composer run dev
+```
+
+The starter kit's welcome page opens at http://localhost:8000. `php artisan test` passes all 42 tests.
+
+## Project structure
+
+Only the parts specific to Crosshair Bridge are listed. Everything else is the standard Laravel layout.
+
+```
+README.md                     this file: setup, roadmap and step log
+```
