@@ -63,8 +63,8 @@ and open http://localhost:8000. This runs the Laravel server, the queue worker a
 | Step | Goal                                                                 | Status  |
 | ---- | -------------------------------------------------------------------- | ------- |
 | 1    | Project foundation: Laravel app, name, git repository, this README  | done    |
-| 2    | Port the conversion logic (code parsers, pixel model, sensitivity)  | next    |
-| 3    | Port the UI: both tools as pages, same look and behavior as before  | planned |
+| 2    | Port the conversion logic (code parsers, pixel model, sensitivity)  | done    |
+| 3    | Port the UI: both tools as pages, same look and behavior as before  | next    |
 | 4    | Database design: tables, models and factories for saved items       | planned |
 | 5    | Accounts in Czech: register, log in, profile, "My saved" page        | planned |
 | 6    | Save crosshairs to your account, reopen, rename, delete              | planned |
@@ -114,10 +114,91 @@ composer run dev
 
 The starter kit's welcome page opens at http://localhost:8000. `php artisan test` passes all 42 tests.
 
+### Step 2: Conversion logic
+
+**Goal:** bring over everything from the original that does the actual work, without any UI yet, and prove with the original tests that it still gives the same results.
+
+**What was done**
+
+1. Copied the pure logic (code that has no React in it) from the original `src/` into `resources/js/lib/`, split into one folder per tool:
+
+   | Original (`src/`)        | Now (`resources/js/lib/`)          |
+   | ------------------------ | ---------------------------------- |
+   | `lib/types.ts`           | `crosshair/types.ts`               |
+   | `lib/defaults.ts`        | `crosshair/defaults.ts`            |
+   | `lib/cs2Code.ts`         | `crosshair/cs2-code.ts`            |
+   | `lib/valorantCode.ts`    | `crosshair/valorant-code.ts`       |
+   | `lib/models.ts`          | `crosshair/models.ts`              |
+   | `lib/geometry.ts`        | `crosshair/geometry.ts`            |
+   | `lib/render.ts`          | `crosshair/render.ts`              |
+   | `lib/utils.ts`           | `crosshair/utils.ts`               |
+   | `games/index.ts`         | `crosshair/games/index.ts`         |
+   | `games/types.ts`         | `crosshair/games/types.ts`         |
+   | `state.ts`               | `crosshair/state.ts`               |
+   | `test/codes.test.ts`     | `crosshair/codes.test.ts`          |
+   | `lib/sens.ts`            | `sensitivity/sens.ts`              |
+   | `sensState.ts`           | `sensitivity/state.ts`             |
+   | `test/sens.test.ts`      | `sensitivity/sens.test.ts`         |
+
+2. Renamed files to kebab-case (`cs2-code.ts`), which is what the starter kit uses, and updated the imports.
+3. Reformatted them to the project's style (4 spaces, 80 columns) with `vp fmt`. Only whitespace and line breaks changed.
+4. Fixed the two lint warnings the project's stricter linter found. Neither changes behavior:
+   - `cs2-code.ts`: `[...body].reverse()` became `body.split('').reverse()`. CS2 codes are plain ASCII, so both split the same way.
+   - `codes.test.ts`: `new Array(18).fill(0)` became `Array.from({ length: 18 }, () => 0)`.
+5. Added `npm test`, which runs the tests with Vitest (bundled in Vite+, so no new package).
+
+Nothing uses this code yet. Step 3 connects it to the pages.
+
+**How it works**
+
+Crosshair tool, from a share code to a PNG:
+
+1. **Parse.** `parseCS2()` (`cs2-code.ts`) decodes a CS2 share code: base-57 text into bytes, a checksum check, then the bytes into values like size, gap and color. `parseValorant()` (`valorant-code.ts`) reads Valorant's `key;value;…` profile code. Overwatch 2 has no share code, so its values are entered by hand.
+2. **Describe each game.** `games/index.ts` lists each game's fields, defaults, sample code and parser with `defineGame()`. The page builds its form from this, so adding a field means editing only this file.
+3. **Convert to pixels.** `models.ts` turns one game's values into a `CrosshairModel`, a game-independent description in pixels for a given screen height: arm thickness, length, gap, dot, circle and outline. Each game has its own rules. For example, CS2 sizes are pixels for the screen height stored in the code, so they are rescaled to your height, while Valorant only rescales from 1080p when its toggle is on.
+4. **Lay out.** `geometry.ts` places the model on whole pixels so the PNG stays sharp, with no half-pixel blur.
+5. **Draw.** `render.ts` draws the layout onto a canvas and exports a transparent PNG. This is the only file that needs a browser.
+6. **Remember.** `state.ts` holds the tool's state (game, values, codes, resolution). `reviveState()` merges whatever was saved earlier with the current defaults, so an old or damaged save never breaks the page.
+
+Sensitivity tool:
+
+- Every game turns the camera by a fixed angle per mouse count at sensitivity 1, its **yaw** (`sens.ts`), for example CS2 0.022° and Valorant 0.07°.
+- To feel the same, the mouse distance per full 360° turn must stay the same:
+  `new sensitivity = sensitivity × yaw(from) × DPI(from) / (yaw(to) × DPI(to))`.
+- `cmPer360()` gives that distance: `360 / (yaw × sensitivity × DPI) × 2.54` cm.
+- `state.ts` holds the input (game, sensitivity, DPI) and throws away invalid saved values.
+
+**Check it**
+
+```bash
+npm test
+```
+
+All 18 tests from the original pass: CS2 codes (including legacy `CSGO-` codes and checksum errors), Valorant codes, pixel layout, and sensitivity conversion. `npm run check` and `npm run types:check` pass too.
+
 ## Project structure
 
 Only the parts specific to Crosshair Bridge are listed. Everything else is the standard Laravel layout.
 
 ```
-README.md                     this file: setup, roadmap and step log
+README.md                         this file: setup, roadmap and step log
+resources/js/lib/
+├── crosshair/                    crosshair converter logic, no React
+│   ├── types.ts                  CrosshairModel and per-game value types
+│   ├── defaults.ts               default values and sample codes
+│   ├── cs2-code.ts               CS2 share code decoding (CS…, legacy CSGO-…)
+│   ├── valorant-code.ts          Valorant profile code parsing
+│   ├── models.ts                 game values → pixel model, and back to the custom editor
+│   ├── geometry.ts               layout on whole pixels
+│   ├── render.ts                 canvas drawing, PNG export, file download
+│   ├── utils.ts                  rounding, colors, formatting
+│   ├── state.ts                  tool state, loading codes, repairing saved state
+│   ├── games/
+│   │   ├── types.ts              GameDef and FieldDef: how a game and its form are described
+│   │   └── index.ts              CS2, Valorant, Overwatch 2 and custom editor; resolutions
+│   └── codes.test.ts             tests for parsers, models and layout
+└── sensitivity/                  sensitivity converter logic
+    ├── sens.ts                   yaw per game, conversion, cm/360
+    ├── state.ts                  tool state and repair of saved state
+    └── sens.test.ts              tests for conversion and saved state
 ```
