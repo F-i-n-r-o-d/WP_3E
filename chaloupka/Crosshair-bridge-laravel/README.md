@@ -1,0 +1,237 @@
+# Crosshair-bridge-laravel
+
+A rebuild of [Crosshair Bridge](https://github.com/spartytech/Crosshair-Bridge) on Laravel, with a database behind it.
+
+The original is a client-side React app with two tools:
+
+- **Crosshair** converts crosshairs from CS2, Valorant, Overwatch 2 and custom designs into transparent PNGs for **Kovaak's** and **Aim Lab**.
+- **Sensitivity** converts mouse sensitivity between CS2, Valorant, Overwatch 2, Apex Legends, Call of Duty, Rainbow Six Siege and Fortnite.
+
+It stores everything in the browser's `localStorage`. This project keeps both tools working the same way, then adds user accounts and a database so crosshairs and sensitivity setups can be saved, reopened on any device and shared by link.
+
+The work is split into steps. Each step has its own branch and its own section in the [step log](#step-log) below, describing what was done and how it works.
+
+## Assignment rules
+
+This is a school project. The rules:
+
+1. The finished app goes on GitHub, in a folder named after the author's surname.
+2. Commits and pull requests are required.
+3. The app is a Laravel application built as MVC.
+4. The last pull request is due before the first lesson after the Christmas holidays.
+5. It has a simple registration and login.
+
+How the project meets them:
+
+- **MVC:** models are Eloquent classes in `app/Models`, controllers are in `app/Http/Controllers`, and the views are React pages in `resources/js/pages`, which controllers render with Inertia (`Inertia::render()`).
+- **Registration and login:** the Laravel React starter kit's authentication (Laravel Fortify), translated to Czech in step 5.
+- **Commits and pull requests:** see [Workflow](#workflow).
+
+## Workflow
+
+The repository is local until the end, then it is pushed into the author's folder in the shared class repository.
+
+- Every step is done on its own branch, named `step-N-short-name` (for example `step-3-ui`).
+- A step's branch is merged into `main` with a merge commit (`git merge --no-ff`), which is what accepting a pull request does on GitHub. `main` only ever receives merges.
+- Step branches are kept after merging, so each one can still be opened as a real pull request on GitHub at the end.
+
+See the history with:
+
+```bash
+git log --oneline --graph --all
+```
+
+## Stack
+
+| Part      | What                                                        |
+| --------- | ----------------------------------------------------------- |
+| Backend   | Laravel 13, PHP 8.5                                         |
+| Frontend  | React 19, TypeScript, Tailwind CSS 4, via Inertia.js v3     |
+| Build     | Vite+ (`vp`), which also bundles Vitest for the JS tests    |
+| Database  | SQLite locally (`database/database.sqlite`)                 |
+| Auth      | Laravel Fortify, from the Laravel React starter kit         |
+| Tests     | PHPUnit (PHP), Vitest (TypeScript)                          |
+| AI tools  | Laravel Boost (guidelines, MCP server, agent skills)        |
+
+The app's interface is in Czech, like the original.
+
+## Getting started
+
+You need PHP 8.3+ (this machine has 8.5 from [php.new](https://php.new)), Composer and Node.js with npm.
+
+First time, on a fresh clone:
+
+```bash
+composer run setup
+```
+
+This installs PHP and npm packages, creates `.env`, generates the app key, runs the database migrations and builds the frontend.
+
+Then, every time you work on it:
+
+```bash
+composer run dev
+```
+
+and open http://localhost:8000. This runs the Laravel server, the queue worker and the Vite dev server together. Stop it with `Ctrl+C`.
+
+## Commands
+
+| Command                     | What it does                                                      |
+| --------------------------- | ----------------------------------------------------------------- |
+| `composer run dev`          | everything needed for development, at http://localhost:8000      |
+| `npm test`                  | TypeScript tests (code parsers, pixel layout, sensitivity math)  |
+| `php artisan test`          | PHP tests (pages, auth, later the database features)             |
+| `composer test`             | PHP style check, PHPStan and PHP tests                           |
+| `npm run check`             | formats and lints the TypeScript (`npm run check:fix` to fix)    |
+| `npm run types:check`       | TypeScript type check only                                       |
+| `npm run build`             | production build of the frontend into `public/build`             |
+| `php artisan migrate`       | applies new database migrations                                  |
+
+## Roadmap
+
+| Step | Goal                                                                 | Status  |
+| ---- | -------------------------------------------------------------------- | ------- |
+| 1    | Project foundation: Laravel app, name, git repository, this README  | done    |
+| 2    | Port the conversion logic (code parsers, pixel model, sensitivity)  | done    |
+| 3    | Port the UI: both tools as pages, same look and behavior as before  | next    |
+| 4    | Database design: tables, models and factories for saved items       | planned |
+| 5    | Accounts in Czech: register, log in, profile, "My saved" page        | planned |
+| 6    | Save crosshairs to your account, reopen, rename, delete              | planned |
+| 7    | Save sensitivity setups to your account                              | planned |
+| 8    | Sharing: public link for a crosshair, gallery of public crosshairs   | planned |
+| 9    | Hand-in: push to the shared class repository in the surname folder, open the pull requests | planned |
+| 10   | Optional, after the deadline: deploy to Laravel Cloud               | planned |
+
+Step 9 has to be finished before the first lesson after the Christmas holidays.
+
+The tools stay usable without an account at every step. An account only adds saving to the database and sharing.
+
+## Step log
+
+### Step 1: Project foundation
+
+**Goal:** a working Laravel application with the right name, under version control, with a plan.
+
+**What was done**
+
+1. Installed PHP 8.5, Composer and the Laravel installer with [php.new](https://php.new). The php.new script did not finish on this machine, so the Laravel installer was installed with `composer global require laravel/installer`, and these two folders were added to the user `PATH`:
+   - `%USERPROFILE%\.config\herd-lite\bin` (PHP and Composer)
+   - `%APPDATA%\Composer\vendor\bin` (the `laravel` and `cloud` commands)
+2. Created the app with the Laravel React starter kit:
+   ```bash
+   laravel new example-app --database=sqlite --react --npm --boost --no-interaction
+   ```
+   - `--react` gives React + TypeScript + Inertia + Tailwind 4, the same frontend stack as the original, plus ready-made login and registration.
+   - `--database=sqlite` keeps the database in one file, `database/database.sqlite`, so nothing else has to be installed.
+   - `--boost` installs Laravel Boost: guidelines for AI assistants (`AGENTS.md`), an MCP server and skills in `.claude/skills`.
+3. Installed the Laravel Cloud CLI (`composer global require laravel/cloud-cli`) and its agent skill (`cloud skills:install`) for the optional deploy in step 10.
+4. Renamed the project to **Crosshair-bridge-laravel**:
+   - folder `C:\Users\TheSp\Crosshair-bridge-laravel`
+   - Composer package `spartytech/crosshair-bridge-laravel` in `composer.json`
+   - `APP_NAME="Crosshair Bridge"` in `.env` and `.env.example`, which is the name shown in the browser tab and in emails
+5. Created the git repository on branch `main`. The first commit is the untouched starter kit, so every later change can be compared against it. This step's commits are on branch `step-1-foundation`.
+6. Wrote this README.
+
+**How it works**
+
+- Laravel serves every page. A route in `routes/web.php` names a React page in `resources/js/pages`, and Inertia renders it in the browser, so there is no separate API to maintain.
+- `.env` holds machine-specific settings and secrets and is not committed. `.env.example` is the committed template.
+- The AI-assistant files (`AGENTS.md`, `CLAUDE.md`, `.claude/`, `.mcp.json`, `boost.json`) are ignored by git on purpose, as the starter kit sets it up. On another machine, run `php artisan boost:install` to recreate them.
+
+**Check it**
+
+```bash
+composer run dev
+```
+
+The starter kit's welcome page opens at http://localhost:8000. `php artisan test` passes all 42 tests.
+
+### Step 2: Conversion logic
+
+**Goal:** bring over everything from the original that does the actual work, without any UI yet, and prove with the original tests that it still gives the same results.
+
+**What was done**
+
+1. Copied the pure logic (code that has no React in it) from the original `src/` into `resources/js/lib/`, split into one folder per tool:
+
+   | Original (`src/`)        | Now (`resources/js/lib/`)          |
+   | ------------------------ | ---------------------------------- |
+   | `lib/types.ts`           | `crosshair/types.ts`               |
+   | `lib/defaults.ts`        | `crosshair/defaults.ts`            |
+   | `lib/cs2Code.ts`         | `crosshair/cs2-code.ts`            |
+   | `lib/valorantCode.ts`    | `crosshair/valorant-code.ts`       |
+   | `lib/models.ts`          | `crosshair/models.ts`              |
+   | `lib/geometry.ts`        | `crosshair/geometry.ts`            |
+   | `lib/render.ts`          | `crosshair/render.ts`              |
+   | `lib/utils.ts`           | `crosshair/utils.ts`               |
+   | `games/index.ts`         | `crosshair/games/index.ts`         |
+   | `games/types.ts`         | `crosshair/games/types.ts`         |
+   | `state.ts`               | `crosshair/state.ts`               |
+   | `test/codes.test.ts`     | `crosshair/codes.test.ts`          |
+   | `lib/sens.ts`            | `sensitivity/sens.ts`              |
+   | `sensState.ts`           | `sensitivity/state.ts`             |
+   | `test/sens.test.ts`      | `sensitivity/sens.test.ts`         |
+
+2. Renamed files to kebab-case (`cs2-code.ts`), which is what the starter kit uses, and updated the imports.
+3. Reformatted them to the project's style (4 spaces, 80 columns) with `vp fmt`. Only whitespace and line breaks changed.
+4. Fixed the two lint warnings the project's stricter linter found. Neither changes behavior:
+   - `cs2-code.ts`: `[...body].reverse()` became `body.split('').reverse()`. CS2 codes are plain ASCII, so both split the same way.
+   - `codes.test.ts`: `new Array(18).fill(0)` became `Array.from({ length: 18 }, () => 0)`.
+5. Added `npm test`, which runs the tests with Vitest (bundled in Vite+, so no new package).
+
+Nothing uses this code yet. Step 3 connects it to the pages. This step's commit is on branch `step-2-conversion-logic`.
+
+**How it works**
+
+Crosshair tool, from a share code to a PNG:
+
+1. **Parse.** `parseCS2()` (`cs2-code.ts`) decodes a CS2 share code: base-57 text into bytes, a checksum check, then the bytes into values like size, gap and color. `parseValorant()` (`valorant-code.ts`) reads Valorant's `key;value;…` profile code. Overwatch 2 has no share code, so its values are entered by hand.
+2. **Describe each game.** `games/index.ts` lists each game's fields, defaults, sample code and parser with `defineGame()`. The page builds its form from this, so adding a field means editing only this file.
+3. **Convert to pixels.** `models.ts` turns one game's values into a `CrosshairModel`, a game-independent description in pixels for a given screen height: arm thickness, length, gap, dot, circle and outline. Each game has its own rules. For example, CS2 sizes are pixels for the screen height stored in the code, so they are rescaled to your height, while Valorant only rescales from 1080p when its toggle is on.
+4. **Lay out.** `geometry.ts` places the model on whole pixels so the PNG stays sharp, with no half-pixel blur.
+5. **Draw.** `render.ts` draws the layout onto a canvas and exports a transparent PNG. This is the only file that needs a browser.
+6. **Remember.** `state.ts` holds the tool's state (game, values, codes, resolution). `reviveState()` merges whatever was saved earlier with the current defaults, so an old or damaged save never breaks the page.
+
+Sensitivity tool:
+
+- Every game turns the camera by a fixed angle per mouse count at sensitivity 1, its **yaw** (`sens.ts`), for example CS2 0.022° and Valorant 0.07°.
+- To feel the same, the mouse distance per full 360° turn must stay the same:
+  `new sensitivity = sensitivity × yaw(from) × DPI(from) / (yaw(to) × DPI(to))`.
+- `cmPer360()` gives that distance: `360 / (yaw × sensitivity × DPI) × 2.54` cm.
+- `state.ts` holds the input (game, sensitivity, DPI) and throws away invalid saved values.
+
+**Check it**
+
+```bash
+npm test
+```
+
+All 18 tests from the original pass: CS2 codes (including legacy `CSGO-` codes and checksum errors), Valorant codes, pixel layout, and sensitivity conversion. `npm run check` and `npm run types:check` pass too.
+
+## Project structure
+
+Only the parts specific to Crosshair Bridge are listed. Everything else is the standard Laravel layout.
+
+```
+README.md                         this file: setup, roadmap and step log
+resources/js/lib/
+├── crosshair/                    crosshair converter logic, no React
+│   ├── types.ts                  CrosshairModel and per-game value types
+│   ├── defaults.ts               default values and sample codes
+│   ├── cs2-code.ts               CS2 share code decoding (CS…, legacy CSGO-…)
+│   ├── valorant-code.ts          Valorant profile code parsing
+│   ├── models.ts                 game values → pixel model, and back to the custom editor
+│   ├── geometry.ts               layout on whole pixels
+│   ├── render.ts                 canvas drawing, PNG export, file download
+│   ├── utils.ts                  rounding, colors, formatting
+│   ├── state.ts                  tool state, loading codes, repairing saved state
+│   ├── games/
+│   │   ├── types.ts              GameDef and FieldDef: how a game and its form are described
+│   │   └── index.ts              CS2, Valorant, Overwatch 2 and custom editor; resolutions
+│   └── codes.test.ts             tests for parsers, models and layout
+└── sensitivity/                  sensitivity converter logic
+    ├── sens.ts                   yaw per game, conversion, cm/360
+    ├── state.ts                  tool state and repair of saved state
+    └── sens.test.ts              tests for conversion and saved state
+```
