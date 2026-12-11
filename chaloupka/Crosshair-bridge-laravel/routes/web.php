@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', CrosshairController::class)->name('home');
 Route::get('citlivost', SensitivityController::class)->name('sensitivity');
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
 });
 

@@ -1,25 +1,57 @@
-import { Head } from '@inertiajs/react';
-import { PlaceholderPattern } from '@/components/ui/placeholder-pattern';
-import { dashboard } from '@/routes';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { Crosshair, Gauge } from 'lucide-react';
+import Heading from '@/components/heading';
+import { useTranslations } from '@/hooks/use-translations';
+import { dashboard, home, sensitivity } from '@/routes';
+
+const tools = [
+    {
+        title: 'Crosshair',
+        description: 'Convert a crosshair to a PNG for Kovaak’s and Aim Lab.',
+        href: home(),
+        icon: Crosshair,
+    },
+    {
+        title: 'Sensitivity',
+        description: 'Carry your mouse sensitivity over to another game.',
+        href: sensitivity(),
+        icon: Gauge,
+    },
+];
 
 export default function Dashboard() {
+    const { auth } = usePage().props;
+    const t = useTranslations();
+
     return (
         <>
-            <Head title="Dashboard" />
-            <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
-                <div className="grid auto-rows-min gap-4 md:grid-cols-3">
-                    <div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
-                    <div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
-                    <div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
-                </div>
-                <div className="relative min-h-[100vh] flex-1 overflow-hidden rounded-xl border border-sidebar-border/70 md:min-h-min dark:border-sidebar-border">
-                    <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
+            <Head title={t('Dashboard')} />
+            <div className="flex h-full flex-1 flex-col gap-6 p-4">
+                <Heading
+                    title={t('Hello, :name', { name: auth.user.name })}
+                    description={t(
+                        'Saving crosshairs and sensitivity setups to your account is coming soon. The tools already work.',
+                    )}
+                />
+
+                <div className="grid gap-4 md:grid-cols-2">
+                    {tools.map((tool) => (
+                        <Link
+                            key={tool.title}
+                            href={tool.href}
+                            className="flex items-start gap-3 rounded-xl border border-sidebar-border/70 p-4 transition-colors hover:bg-accent dark:border-sidebar-border"
+                        >
+                            <tool.icon className="mt-0.5 size-5 shrink-0" />
+                            <span className="grid gap-1">
+                                <span className="font-medium">
+                                    {t(tool.title)}
+                                </span>
+                                <span className="text-sm text-muted-foreground">
+                                    {t(tool.description)}
+                                </span>
+                            </span>
+                        </Link>
+                    ))}
                 </div>
             </div>
         </>
