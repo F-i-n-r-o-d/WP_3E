@@ -25,6 +25,7 @@ class WorkoutTest extends TestCase
     public function test_guest_is_redirected_to_login(): void
     {
         $this->get('/workouts')->assertRedirect('/login');
+        $this->get('/statistics')->assertRedirect('/login');
     }
 
     public function test_full_workout_logging_flow(): void
