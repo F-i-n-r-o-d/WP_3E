@@ -11,6 +11,7 @@
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" icon="home">Přehled</x-nav-link>
                     <x-nav-link :href="route('workouts.index')" :active="request()->routeIs('workouts.*')" icon="calendar">Tréninky</x-nav-link>
                     <x-nav-link :href="route('exercises.index')" :active="request()->routeIs('exercises.*')" icon="list">Cviky</x-nav-link>
+                    <x-nav-link :href="route('statistics')" :active="request()->routeIs('statistics')" icon="chart">Statistiky</x-nav-link>
                 </div>
             </div>
 

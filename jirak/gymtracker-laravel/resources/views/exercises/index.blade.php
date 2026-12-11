@@ -77,9 +77,9 @@
                     <div class="mt-auto flex items-center gap-4 pt-3 text-xs text-gray-500">
                         <span class="inline-flex items-center gap-1"><x-icon name="calendar" class="size-3.5" /> {{ $exercise->workout_exercises_count }}× v tréninku</span>
                         @if (($records[$exercise->id] ?? 0) > 0)
-                            <span class="inline-flex items-center gap-1 font-medium text-amber-700">
+                            <a href="{{ route('statistics', ['exercise' => $exercise->id]) }}" class="inline-flex items-center gap-1 font-medium text-amber-700 hover:text-amber-600">
                                 <x-icon name="trophy" class="size-3.5" /> {{ Format::weight($records[$exercise->id]) }} kg
-                            </span>
+                            </a>
                         @endif
                     </div>
                 </article>

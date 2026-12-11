@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ExerciseController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\StatisticsController;
 use App\Http\Controllers\WorkoutController;
 use App\Http\Controllers\WorkoutExerciseController;
 use App\Http\Controllers\WorkoutSetController;
@@ -27,6 +28,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/workout-exercises/{workoutExercise}/sets', [WorkoutSetController::class, 'store'])->name('sets.store');
     Route::patch('/sets/{set}', [WorkoutSetController::class, 'update'])->name('sets.update');
     Route::delete('/sets/{set}', [WorkoutSetController::class, 'destroy'])->name('sets.destroy');
+
+    // FP13–FP16 – statistiky
+    Route::get('/statistics', StatisticsController::class)->name('statistics');
 });
 
 Route::middleware('auth')->group(function () {

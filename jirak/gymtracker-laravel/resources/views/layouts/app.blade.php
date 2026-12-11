@@ -45,6 +45,7 @@
                     </a>
                 </div>
                 <x-tab-link :href="route('exercises.index')" :active="request()->routeIs('exercises.*')" icon="list">Cviky</x-tab-link>
+                <x-tab-link :href="route('statistics')" :active="request()->routeIs('statistics')" icon="chart">Statistiky</x-tab-link>
             </div>
         </nav>
     </body>
