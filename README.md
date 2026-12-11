@@ -52,15 +52,15 @@ git log --oneline --graph --all
 
 ## Stack
 
-| Part     | What                                                     |
-| -------- | -------------------------------------------------------- |
-| Backend  | Laravel 13, PHP 8.5                                      |
-| Frontend | React 19, TypeScript, Tailwind CSS 4, via Inertia.js v3  |
-| Build    | Vite+ (`vp`), which also bundles Vitest for the JS tests |
-| Database | SQLite locally (`database/database.sqlite`)              |
-| Auth     | Laravel Fortify, from the Laravel React starter kit      |
-| Tests    | PHPUnit (PHP), Vitest (TypeScript)                       |
-| AI tools | Laravel Boost (guidelines, MCP server, agent skills)     |
+| Part     | What                                                       |
+| -------- | ---------------------------------------------------------- |
+| Backend  | Laravel 13, PHP 8.5                                        |
+| Frontend | React 19, TypeScript, Tailwind CSS 4, via Inertia.js v3    |
+| Build    | Vite+ (`vp`), which also bundles Vitest for the JS tests   |
+| Database | SQLite locally (`database/database.sqlite`)                |
+| Auth     | Laravel Fortify (email and password), from the starter kit |
+| Tests    | PHPUnit (PHP), Vitest (TypeScript)                         |
+| AI tools | Laravel Boost (guidelines, MCP server, agent skills)       |
 
 The app's interface is in Czech, like the original.
 
@@ -105,14 +105,16 @@ and open http://localhost:8000. This runs the Laravel server, the queue worker a
 | 2    | Port the conversion logic (code parsers, pixel model, sensitivity)                         | done    |
 | 3    | Port the UI: both tools as pages, same look and behavior as before                         | done    |
 | 4    | Database design: tables, models and factories for saved items                              | next    |
-| 5    | Accounts in Czech: register, log in, profile, "My saved" page                              | planned |
-| 6    | Save crosshairs to your account, reopen, rename, delete                                    | planned |
+| 5    | Accounts in Czech: register, log in, profile, password, delete account                     | done    |
+| 6    | Save crosshairs to your account, reopen, rename, delete; "My saved" page                   | planned |
 | 7    | Save sensitivity setups to your account                                                    | planned |
 | 8    | Sharing: public link for a crosshair, gallery of public crosshairs                         | planned |
 | 9    | Hand-in: push to the shared class repository in the surname folder, open the pull requests | planned |
 | 10   | Optional, after the deadline: deploy to Laravel Cloud                                      | planned |
 
 Step 9 has to be finished before the first lesson after the Christmas holidays.
+
+Step 5 was done before step 4, so that registration and login, which the assignment requires, were finished early. The "My saved" page moved from step 5 to step 6, because it needs the database.
 
 The tools stay usable without an account at every step. An account only adds saving to the database and sharing.
 
@@ -263,6 +265,62 @@ composer run dev
 
 `php artisan test` passes 45 tests, `npm test` passes 18. `npm run check`, `npm run types:check` and `npm run build` pass.
 
+### Step 5: Accounts in Czech
+
+**Goal:** a simple registration and login (an assignment rule), in Czech, with all texts in Laravel's language files so English can be added later (NFR-08 in the requirements).
+
+Done before step 4, see [Roadmap](#roadmap).
+
+**What was done**
+
+1. Kept only email and password accounts. The requirements ask for nothing more (FR-11), and say the app stores only the email and the password hash (NFR-06). Removed from the starter kit:
+    - **passkeys** and **two-factor login**: the features in `config/fortify.php`, their migrations, the traits on `User`, the rate limiters in `FortifyServiceProvider`, their pages, components and tests;
+    - **email verification**: a new account works right away, without confirming an email first. The `verified` middleware is gone from the routes.
+
+    What stays: register, log in, log out, forgotten password (the email goes to `storage/logs/laravel.log` locally), edit profile, change password, delete account with all its data (NFR-06).
+
+2. Removed the starter kit's layout variants that the app does not use (`app-header-layout`, `auth-card-layout`, `auth-split-layout`), so there is nothing left untranslated.
+3. Set the language to Czech: `APP_LOCALE=cs` in `.env` and `.env.example`.
+4. Added the language files:
+    - `lang/cs/validation.php`: Czech messages for every validation rule, including the password rules, and Czech field names (`email` → e-mail).
+    - `lang/cs/auth.php`: wrong password, too many login attempts.
+    - `lang/cs/passwords.php`: forgotten password messages.
+    - `lang/cs.json`: every text of the account pages, plus the password reset email.
+    - `lang/en/` holds Laravel's English originals (published with `php artisan lang:publish`) for comparison.
+5. Added `t()` for React pages (`hooks/use-translations.ts`) and changed every text on the account pages to go through it, for example `{t('Log in')}`.
+6. After logging in, the sidebar has links back to both tools, and the dashboard page (**Můj účet**) greets the user and links to the tools. The links to the Laravel documentation are gone.
+7. Tests:
+    - removed the tests of the removed features (email verification, two-factor login, password confirmation before the security page);
+    - added `TranslationsTest` (pages get the Czech texts), Czech error messages in `RegistrationTest` and `AuthenticationTest`, and a test that an account without a verified email can use everything.
+
+**How it works**
+
+Texts are keyed by their English version, the way Laravel's `__()` works:
+
+1. PHP code writes `__('Profile updated.')`. Laravel looks up `"Profile updated."` in `lang/cs.json` and returns `Profil byl uložen.`. Validation messages come from `lang/cs/validation.php` the same way, so the error under a form field arrives from the server already in Czech.
+2. `HandleInertiaRequests::shareOnce()` sends the whole `lang/cs.json` to the browser with the first page. "Once" means Inertia keeps it and does not send it again on every click.
+3. A React page calls `const t = useTranslations();` and writes `t('Log in')`. `t()` finds `Přihlásit se` in those texts. If a text is missing, it shows the English key, so the page never breaks.
+4. Placeholders use Laravel's syntax in both places: `t('Hello, :name', { name: 'Petr' })` → `Ahoj, Petr`.
+
+Adding English later means: create `lang/en.json` (it can stay empty, the keys are already English) and switch `APP_LOCALE`.
+
+The two tool pages still have their Czech texts written directly in the components, as in the original. Moving them into the language files is a possible later step.
+
+**Check it**
+
+```bash
+php artisan migrate:fresh
+composer run dev
+```
+
+`migrate:fresh` is needed once, because the two-factor and passkey tables are gone. It deletes all local accounts. After changing `.env`, restart `composer run dev`, because the running server keeps the old settings.
+
+- **Registrace** in the tool header opens the Czech registration form. Submit it with an existing email to see the Czech error.
+- After registering, you land on **Můj účet**, and the sidebar leads back to the tools.
+- **Nastavení** in the user menu: profile, password and appearance, all in Czech.
+
+`php artisan test` passes 35 tests, `npm test` passes 18. `npm run check`, `npm run types:check` and `npm run build` pass.
+
 ## Project structure
 
 Only the parts specific to Crosshair Bridge are listed. Everything else is the standard Laravel layout.
@@ -291,6 +349,12 @@ resources/js/components/bridge/   the original app's components
 ├── how-to.tsx                    install steps for Kovaak's and Aim Lab
 └── game-support.tsx              which games have a share code
 tests/Feature/ToolPagesTest.php   both pages open for guests and users
+lang/
+├── cs.json                       Czech texts of the account pages and emails, keyed by English
+└── cs/                           Czech validation, login and password reset messages
+app/Http/Middleware/HandleInertiaRequests.php  sends the texts of the current language to React
+resources/js/hooks/use-translations.ts  t() for React pages, like Laravel's __()
+tests/Feature/TranslationsTest.php  pages get the texts of the current language
 resources/js/lib/
 ├── crosshair/                    crosshair converter logic, no React
 │   ├── types.ts                  CrosshairModel and per-game value types
