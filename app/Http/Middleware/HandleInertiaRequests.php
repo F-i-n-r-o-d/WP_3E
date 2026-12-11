@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -43,5 +44,30 @@ class HandleInertiaRequests extends Middleware
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
+    }
+
+    /**
+     * Define the props that are sent only on the first visit and then kept by the browser.
+     *
+     * @return array<string, mixed>
+     */
+    public function shareOnce(Request $request): array
+    {
+        return [
+            'locale' => fn () => app()->getLocale(),
+            'translations' => fn () => $this->translations(app()->getLocale()),
+        ];
+    }
+
+    /**
+     * The UI texts of a language, from lang/{locale}.json.
+     *
+     * @return array<string, string>
+     */
+    private function translations(string $locale): array
+    {
+        $path = lang_path("{$locale}.json");
+
+        return File::exists($path) ? File::json($path) : [];
     }
 }
