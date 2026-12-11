@@ -15,6 +15,16 @@ export default defineConfig({
                 bunny('Instrument Sans', {
                     weights: [400, 500, 600],
                 }),
+                // The crosshair and sensitivity pages use the original app's fonts.
+                bunny('Barlow Condensed', {
+                    weights: [600, 700],
+                }),
+                bunny('IBM Plex Sans', {
+                    weights: [400, 500, 600],
+                }),
+                bunny('JetBrains Mono', {
+                    weights: [400, 600],
+                }),
             ],
         }),
         inertia(),

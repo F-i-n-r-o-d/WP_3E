@@ -12,7 +12,8 @@ void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
         switch (true) {
-            case name === 'welcome':
+            // The tools have their own frame, layouts/tool-layout.tsx.
+            case name === 'crosshair' || name === 'sensitivity':
                 return null;
             case name.startsWith('auth/'):
                 return AuthLayout;

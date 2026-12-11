@@ -29,11 +29,20 @@ How the project meets them:
 
 ## Workflow
 
-The repository is local until the end, then it is pushed into the author's folder in the shared class repository.
+Development happens in this repository. After each merged step, `main` is copied into the author's folder of the shared class repository [F-i-n-r-o-d/WP_3E](https://github.com/F-i-n-r-o-d/WP_3E), at `chaloupka/Crosshair-bridge-laravel/`, on the branch `chaloupka_my_first_branch`. The teacher merges that branch into the class repository's `main` through a pull request.
+
+In the local clone of the class repository (`C:\Users\TheSp\WP_3E`), the copy is updated with:
+
+```bash
+git subtree pull --prefix=chaloupka/Crosshair-bridge-laravel C:/Users/TheSp/Crosshair-bridge-laravel main
+git push origin chaloupka_my_first_branch
+```
+
+`git subtree` brings in the whole history, so the class repository has every commit and every step merge too. The first copy was pushed after step 2.
 
 - Every step is done on its own branch, named `step-N-short-name` (for example `step-3-ui`).
 - A step's branch is merged into `main` with a merge commit (`git merge --no-ff`), which is what accepting a pull request does on GitHub. `main` only ever receives merges.
-- Step branches are kept after merging, so each one can still be opened as a real pull request on GitHub at the end.
+- Step branches are kept after merging, so the history shows where each step started and ended.
 
 See the history with:
 
@@ -43,15 +52,15 @@ git log --oneline --graph --all
 
 ## Stack
 
-| Part      | What                                                        |
-| --------- | ----------------------------------------------------------- |
-| Backend   | Laravel 13, PHP 8.5                                         |
-| Frontend  | React 19, TypeScript, Tailwind CSS 4, via Inertia.js v3     |
-| Build     | Vite+ (`vp`), which also bundles Vitest for the JS tests    |
-| Database  | SQLite locally (`database/database.sqlite`)                 |
-| Auth      | Laravel Fortify, from the Laravel React starter kit         |
-| Tests     | PHPUnit (PHP), Vitest (TypeScript)                          |
-| AI tools  | Laravel Boost (guidelines, MCP server, agent skills)        |
+| Part     | What                                                     |
+| -------- | -------------------------------------------------------- |
+| Backend  | Laravel 13, PHP 8.5                                      |
+| Frontend | React 19, TypeScript, Tailwind CSS 4, via Inertia.js v3  |
+| Build    | Vite+ (`vp`), which also bundles Vitest for the JS tests |
+| Database | SQLite locally (`database/database.sqlite`)              |
+| Auth     | Laravel Fortify, from the Laravel React starter kit      |
+| Tests    | PHPUnit (PHP), Vitest (TypeScript)                       |
+| AI tools | Laravel Boost (guidelines, MCP server, agent skills)     |
 
 The app's interface is in Czech, like the original.
 
@@ -77,31 +86,31 @@ and open http://localhost:8000. This runs the Laravel server, the queue worker a
 
 ## Commands
 
-| Command                     | What it does                                                      |
-| --------------------------- | ----------------------------------------------------------------- |
-| `composer run dev`          | everything needed for development, at http://localhost:8000      |
-| `npm test`                  | TypeScript tests (code parsers, pixel layout, sensitivity math)  |
-| `php artisan test`          | PHP tests (pages, auth, later the database features)             |
-| `composer test`             | PHP style check, PHPStan and PHP tests                           |
-| `npm run check`             | formats and lints the TypeScript (`npm run check:fix` to fix)    |
-| `npm run types:check`       | TypeScript type check only                                       |
-| `npm run build`             | production build of the frontend into `public/build`             |
-| `php artisan migrate`       | applies new database migrations                                  |
+| Command               | What it does                                                    |
+| --------------------- | --------------------------------------------------------------- |
+| `composer run dev`    | everything needed for development, at http://localhost:8000     |
+| `npm test`            | TypeScript tests (code parsers, pixel layout, sensitivity math) |
+| `php artisan test`    | PHP tests (pages, auth, later the database features)            |
+| `composer test`       | PHP style check, PHPStan and PHP tests                          |
+| `npm run check`       | formats and lints the TypeScript (`npm run check:fix` to fix)   |
+| `npm run types:check` | TypeScript type check only                                      |
+| `npm run build`       | production build of the frontend into `public/build`            |
+| `php artisan migrate` | applies new database migrations                                 |
 
 ## Roadmap
 
-| Step | Goal                                                                 | Status  |
-| ---- | -------------------------------------------------------------------- | ------- |
-| 1    | Project foundation: Laravel app, name, git repository, this README  | done    |
-| 2    | Port the conversion logic (code parsers, pixel model, sensitivity)  | done    |
-| 3    | Port the UI: both tools as pages, same look and behavior as before  | next    |
-| 4    | Database design: tables, models and factories for saved items       | planned |
-| 5    | Accounts in Czech: register, log in, profile, "My saved" page        | planned |
-| 6    | Save crosshairs to your account, reopen, rename, delete              | planned |
-| 7    | Save sensitivity setups to your account                              | planned |
-| 8    | Sharing: public link for a crosshair, gallery of public crosshairs   | planned |
+| Step | Goal                                                                                       | Status  |
+| ---- | ------------------------------------------------------------------------------------------ | ------- |
+| 1    | Project foundation: Laravel app, name, git repository, this README                         | done    |
+| 2    | Port the conversion logic (code parsers, pixel model, sensitivity)                         | done    |
+| 3    | Port the UI: both tools as pages, same look and behavior as before                         | done    |
+| 4    | Database design: tables, models and factories for saved items                              | next    |
+| 5    | Accounts in Czech: register, log in, profile, "My saved" page                              | planned |
+| 6    | Save crosshairs to your account, reopen, rename, delete                                    | planned |
+| 7    | Save sensitivity setups to your account                                                    | planned |
+| 8    | Sharing: public link for a crosshair, gallery of public crosshairs                         | planned |
 | 9    | Hand-in: push to the shared class repository in the surname folder, open the pull requests | planned |
-| 10   | Optional, after the deadline: deploy to Laravel Cloud               | planned |
+| 10   | Optional, after the deadline: deploy to Laravel Cloud                                      | planned |
 
 Step 9 has to be finished before the first lesson after the Christmas holidays.
 
@@ -116,20 +125,20 @@ The tools stay usable without an account at every step. An account only adds sav
 **What was done**
 
 1. Installed PHP 8.5, Composer and the Laravel installer with [php.new](https://php.new). The php.new script did not finish on this machine, so the Laravel installer was installed with `composer global require laravel/installer`, and these two folders were added to the user `PATH`:
-   - `%USERPROFILE%\.config\herd-lite\bin` (PHP and Composer)
-   - `%APPDATA%\Composer\vendor\bin` (the `laravel` and `cloud` commands)
+    - `%USERPROFILE%\.config\herd-lite\bin` (PHP and Composer)
+    - `%APPDATA%\Composer\vendor\bin` (the `laravel` and `cloud` commands)
 2. Created the app with the Laravel React starter kit:
-   ```bash
-   laravel new example-app --database=sqlite --react --npm --boost --no-interaction
-   ```
-   - `--react` gives React + TypeScript + Inertia + Tailwind 4, the same frontend stack as the original, plus ready-made login and registration.
-   - `--database=sqlite` keeps the database in one file, `database/database.sqlite`, so nothing else has to be installed.
-   - `--boost` installs Laravel Boost: guidelines for AI assistants (`AGENTS.md`), an MCP server and skills in `.claude/skills`.
+    ```bash
+    laravel new example-app --database=sqlite --react --npm --boost --no-interaction
+    ```
+    - `--react` gives React + TypeScript + Inertia + Tailwind 4, the same frontend stack as the original, plus ready-made login and registration.
+    - `--database=sqlite` keeps the database in one file, `database/database.sqlite`, so nothing else has to be installed.
+    - `--boost` installs Laravel Boost: guidelines for AI assistants (`AGENTS.md`), an MCP server and skills in `.claude/skills`.
 3. Installed the Laravel Cloud CLI (`composer global require laravel/cloud-cli`) and its agent skill (`cloud skills:install`) for the optional deploy in step 10.
 4. Renamed the project to **Crosshair-bridge-laravel**:
-   - folder `C:\Users\TheSp\Crosshair-bridge-laravel`
-   - Composer package `spartytech/crosshair-bridge-laravel` in `composer.json`
-   - `APP_NAME="Crosshair Bridge"` in `.env` and `.env.example`, which is the name shown in the browser tab and in emails
+    - folder `C:\Users\TheSp\Crosshair-bridge-laravel`
+    - Composer package `spartytech/crosshair-bridge-laravel` in `composer.json`
+    - `APP_NAME="Crosshair Bridge"` in `.env` and `.env.example`, which is the name shown in the browser tab and in emails
 5. Created the git repository on branch `main`. The first commit is the untouched starter kit, so every later change can be compared against it. This step's commits are on branch `step-1-foundation`.
 6. Wrote this README.
 
@@ -155,29 +164,29 @@ The starter kit's welcome page opens at http://localhost:8000. `php artisan test
 
 1. Copied the pure logic (code that has no React in it) from the original `src/` into `resources/js/lib/`, split into one folder per tool:
 
-   | Original (`src/`)        | Now (`resources/js/lib/`)          |
-   | ------------------------ | ---------------------------------- |
-   | `lib/types.ts`           | `crosshair/types.ts`               |
-   | `lib/defaults.ts`        | `crosshair/defaults.ts`            |
-   | `lib/cs2Code.ts`         | `crosshair/cs2-code.ts`            |
-   | `lib/valorantCode.ts`    | `crosshair/valorant-code.ts`       |
-   | `lib/models.ts`          | `crosshair/models.ts`              |
-   | `lib/geometry.ts`        | `crosshair/geometry.ts`            |
-   | `lib/render.ts`          | `crosshair/render.ts`              |
-   | `lib/utils.ts`           | `crosshair/utils.ts`               |
-   | `games/index.ts`         | `crosshair/games/index.ts`         |
-   | `games/types.ts`         | `crosshair/games/types.ts`         |
-   | `state.ts`               | `crosshair/state.ts`               |
-   | `test/codes.test.ts`     | `crosshair/codes.test.ts`          |
-   | `lib/sens.ts`            | `sensitivity/sens.ts`              |
-   | `sensState.ts`           | `sensitivity/state.ts`             |
-   | `test/sens.test.ts`      | `sensitivity/sens.test.ts`         |
+    | Original (`src/`)     | Now (`resources/js/lib/`)    |
+    | --------------------- | ---------------------------- |
+    | `lib/types.ts`        | `crosshair/types.ts`         |
+    | `lib/defaults.ts`     | `crosshair/defaults.ts`      |
+    | `lib/cs2Code.ts`      | `crosshair/cs2-code.ts`      |
+    | `lib/valorantCode.ts` | `crosshair/valorant-code.ts` |
+    | `lib/models.ts`       | `crosshair/models.ts`        |
+    | `lib/geometry.ts`     | `crosshair/geometry.ts`      |
+    | `lib/render.ts`       | `crosshair/render.ts`        |
+    | `lib/utils.ts`        | `crosshair/utils.ts`         |
+    | `games/index.ts`      | `crosshair/games/index.ts`   |
+    | `games/types.ts`      | `crosshair/games/types.ts`   |
+    | `state.ts`            | `crosshair/state.ts`         |
+    | `test/codes.test.ts`  | `crosshair/codes.test.ts`    |
+    | `lib/sens.ts`         | `sensitivity/sens.ts`        |
+    | `sensState.ts`        | `sensitivity/state.ts`       |
+    | `test/sens.test.ts`   | `sensitivity/sens.test.ts`   |
 
 2. Renamed files to kebab-case (`cs2-code.ts`), which is what the starter kit uses, and updated the imports.
 3. Reformatted them to the project's style (4 spaces, 80 columns) with `vp fmt`. Only whitespace and line breaks changed.
 4. Fixed the two lint warnings the project's stricter linter found. Neither changes behavior:
-   - `cs2-code.ts`: `[...body].reverse()` became `body.split('').reverse()`. CS2 codes are plain ASCII, so both split the same way.
-   - `codes.test.ts`: `new Array(18).fill(0)` became `Array.from({ length: 18 }, () => 0)`.
+    - `cs2-code.ts`: `[...body].reverse()` became `body.split('').reverse()`. CS2 codes are plain ASCII, so both split the same way.
+    - `codes.test.ts`: `new Array(18).fill(0)` became `Array.from({ length: 18 }, () => 0)`.
 5. Added `npm test`, which runs the tests with Vitest (bundled in Vite+, so no new package).
 
 Nothing uses this code yet. Step 3 connects it to the pages. This step's commit is on branch `step-2-conversion-logic`.
@@ -209,12 +218,79 @@ npm test
 
 All 18 tests from the original pass: CS2 codes (including legacy `CSGO-` codes and checksum errors), Valorant codes, pixel layout, and sensitivity conversion. `npm run check` and `npm run types:check` pass too.
 
+### Step 3: UI
+
+**Goal:** both tools work in the Laravel app and look and behave like the original, without an account.
+
+**What was done**
+
+1. Fixed the [Workflow](#workflow) section of this README. It still said the repository stays local until the end, but it was already copied into the class repository after step 2.
+2. Added two controllers, which are the "C" of MVC for the tools:
+    - `CrosshairController` renders the page `crosshair` at `/` (route name `home`).
+    - `SensitivityController` renders the page `sensitivity` at `/citlivost` (route name `sensitivity`).
+
+    The original switched tools with the address hash (`#citlivost`). Now each tool has a real address that Laravel serves.
+
+3. Removed the starter kit's welcome page (`pages/welcome.tsx`). The crosshair tool is the home page now.
+4. Copied the original components into `resources/js/components/bridge/`, renamed to kebab-case (`CodeInput.tsx` → `code-input.tsx`, `Header.tsx` → `tool-header.tsx`). The two original pages became Inertia pages `pages/crosshair.tsx` and `pages/sensitivity.tsx`.
+5. Added the layout `layouts/tool-layout.tsx`: the page frame with the Crosshair Bridge heading and the tool switch. The header also has **Přihlásit se** and **Registrace** links, or **Můj účet** when logged in, so the login and registration are reachable from the home page. `app.tsx` gives these two pages no starter-kit layout, because that layout has a sidebar meant for logged-in users.
+6. Brought over the original colors in `resources/css/app.css` with a `cb-` prefix (`bg-cb-surface`, `text-cb-muted`, `border-cb-line`, `bg-cb-accent`…). Without the prefix, the original's `muted` and `accent` would have overwritten the starter kit's colors of the same name and changed the look of the login and settings pages.
+7. Dark mode now follows the starter kit's `.dark` class instead of the original's own switch, so the appearance setting (Settings → Appearance) changes the tools too.
+8. Added the original fonts (Barlow Condensed, IBM Plex Sans, JetBrains Mono) to `vite.config.ts`. Vite downloads them from Bunny Fonts at build time and serves them from the app, like the starter kit's own font.
+9. Moved the localStorage hook to `hooks/use-persistent-state.ts`, with two changes:
+    - It also saves when the page is left. Switching tools now loads another Inertia page, so without this the last change from the last 250 ms would be lost.
+    - It no longer writes to a ref during rendering, which the project's React Compiler lint rules forbid.
+10. Added `tests/Feature/ToolPagesTest.php`: guests and logged-in users can open both tools, and each address renders the right page.
+
+**How it works**
+
+1. The browser asks for `/citlivost`.
+2. `routes/web.php` sends it to `SensitivityController`, which returns `Inertia::render('sensitivity')`.
+3. On the first visit, Laravel sends the HTML page from `resources/views/app.blade.php` with the page name inside. On later clicks, Inertia's `<Link>` asks for the same address in the background and gets only JSON with the page name, then swaps the page without reloading.
+4. React draws `pages/sensitivity.tsx` in `ToolLayout`. The values still live in the browser's `localStorage` under the same keys as the original (`crosshair-bridge-v1`, `crosshair-bridge-sens-v1`). The database comes in steps 4, 6 and 7.
+
+The links in the header use [Wayfinder](https://github.com/laravel/wayfinder): `home()` and `sensitivity()` from `@/routes` are generated from the route names in `routes/web.php`, so a changed address in PHP shows up as a type error in TypeScript instead of a broken link.
+
+**Check it**
+
+```bash
+composer run dev
+```
+
+- http://localhost:8000 shows the crosshair tool. **Ukázka** loads a sample code, the preview and both PNG downloads work.
+- **Citlivost** switches to http://localhost:8000/citlivost without reloading the page.
+- **Registrace** and **Přihlásit se** open the starter kit's forms, which are still in English until step 5.
+
+`php artisan test` passes 45 tests, `npm test` passes 18. `npm run check`, `npm run types:check` and `npm run build` pass.
+
 ## Project structure
 
 Only the parts specific to Crosshair Bridge are listed. Everything else is the standard Laravel layout.
 
 ```
 README.md                         this file: setup, roadmap and step log
+app/Http/Controllers/
+├── CrosshairController.php       / → page crosshair
+└── SensitivityController.php     /citlivost → page sensitivity
+routes/web.php                    addresses of the pages
+resources/css/app.css             starter kit theme + Crosshair Bridge colors (cb-…) and preview scenes
+resources/js/pages/
+├── crosshair.tsx                 crosshair converter page
+└── sensitivity.tsx               sensitivity converter page
+resources/js/layouts/tool-layout.tsx  page frame of both tools
+resources/js/hooks/use-persistent-state.ts  state saved in localStorage
+resources/js/components/bridge/   the original app's components
+├── tool-header.tsx               heading, tool switch, login/register links
+├── ui.tsx                        Panel, Button, Chip, Mono
+├── fields/                       range, number, toggle, select and color inputs
+├── game-picker.tsx               source game buttons
+├── code-input.tsx                share code box
+├── params-panel.tsx              form built from the game's field list
+├── preview.tsx                   preview on a trainer-like background
+├── export-panel.tsx              resolution and PNG downloads
+├── how-to.tsx                    install steps for Kovaak's and Aim Lab
+└── game-support.tsx              which games have a share code
+tests/Feature/ToolPagesTest.php   both pages open for guests and users
 resources/js/lib/
 ├── crosshair/                    crosshair converter logic, no React
 │   ├── types.ts                  CrosshairModel and per-game value types
