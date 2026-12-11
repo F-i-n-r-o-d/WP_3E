@@ -38,6 +38,12 @@
         <nav class="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
             <div class="mx-auto flex max-w-md items-end px-2">
                 <x-tab-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" icon="home">Přehled</x-tab-link>
+                <x-tab-link :href="route('workouts.index')" :active="request()->routeIs('workouts.*') && ! request()->routeIs('workouts.create')" icon="calendar">Tréninky</x-tab-link>
+                <div class="flex flex-1 justify-center">
+                    <a href="{{ route('workouts.create') }}" class="-mt-5 flex size-14 items-center justify-center rounded-2xl bg-brand-500 text-white shadow-lg shadow-brand-500/40 ring-4 ring-white transition active:scale-95" aria-label="Nový trénink">
+                        <x-icon name="plus" class="size-7" />
+                    </a>
+                </div>
                 <x-tab-link :href="route('exercises.index')" :active="request()->routeIs('exercises.*')" icon="list">Cviky</x-tab-link>
             </div>
         </nav>

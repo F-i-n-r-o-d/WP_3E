@@ -9,7 +9,7 @@ use Illuminate\Database\Seeder;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Demo účet s výchozími cviky.
+     * Demo účet s výchozími cviky a ~12 týdny tréninkové historie.
      *
      * Přihlášení: demo@gymtracker.test / demo1234
      */
@@ -24,5 +24,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         app(CreateDefaultExercises::class)($user);
+
+        $this->call(DemoWorkoutSeeder::class, parameters: ['user' => $user]);
     }
 }
