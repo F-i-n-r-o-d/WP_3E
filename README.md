@@ -29,11 +29,20 @@ How the project meets them:
 
 ## Workflow
 
-The repository is local until the end, then it is pushed into the author's folder in the shared class repository.
+Development happens in this repository. After each merged step, `main` is copied into the author's folder of the shared class repository [F-i-n-r-o-d/WP_3E](https://github.com/F-i-n-r-o-d/WP_3E), at `chaloupka/Crosshair-bridge-laravel/`, on the branch `chaloupka_my_first_branch`. The teacher merges that branch into the class repository's `main` through a pull request.
+
+In the local clone of the class repository (`C:\Users\TheSp\WP_3E`), the copy is updated with:
+
+```bash
+git subtree pull --prefix=chaloupka/Crosshair-bridge-laravel C:/Users/TheSp/Crosshair-bridge-laravel main
+git push origin chaloupka_my_first_branch
+```
+
+`git subtree` brings in the whole history, so the class repository has every commit and every step merge too. The first copy was pushed after step 2.
 
 - Every step is done on its own branch, named `step-N-short-name` (for example `step-3-ui`).
 - A step's branch is merged into `main` with a merge commit (`git merge --no-ff`), which is what accepting a pull request does on GitHub. `main` only ever receives merges.
-- Step branches are kept after merging, so each one can still be opened as a real pull request on GitHub at the end.
+- Step branches are kept after merging, so the history shows where each step started and ended.
 
 See the history with:
 
