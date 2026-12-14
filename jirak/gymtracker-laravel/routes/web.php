@@ -2,6 +2,9 @@
 
 use App\Http\Controllers\ExerciseController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\WorkoutController;
+use App\Http\Controllers\WorkoutExerciseController;
+use App\Http\Controllers\WorkoutSetController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -13,6 +16,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // FP4–FP7 – cviky
     Route::resource('exercises', ExerciseController::class)->except('show');
+
+    // FP8–FP12 – tréninky, cviky v tréninku a série
+    Route::resource('workouts', WorkoutController::class);
+    Route::post('/workouts/{workout}/exercises', [WorkoutExerciseController::class, 'store'])->name('workouts.exercises.store');
+    Route::patch('/workout-exercises/{workoutExercise}', [WorkoutExerciseController::class, 'update'])->name('workout-exercises.update');
+    Route::delete('/workout-exercises/{workoutExercise}', [WorkoutExerciseController::class, 'destroy'])->name('workout-exercises.destroy');
+    Route::patch('/workout-exercises/{workoutExercise}/move/{direction}', [WorkoutExerciseController::class, 'move'])
+        ->whereIn('direction', ['up', 'down'])->name('workout-exercises.move');
+    Route::post('/workout-exercises/{workoutExercise}/sets', [WorkoutSetController::class, 'store'])->name('sets.store');
+    Route::patch('/sets/{set}', [WorkoutSetController::class, 'update'])->name('sets.update');
+    Route::delete('/sets/{set}', [WorkoutSetController::class, 'destroy'])->name('sets.destroy');
 });
 
 Route::middleware('auth')->group(function () {

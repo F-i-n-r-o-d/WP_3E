@@ -9,11 +9,16 @@
 
                 <div class="hidden items-center gap-1 md:flex">
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" icon="home">Přehled</x-nav-link>
+                    <x-nav-link :href="route('workouts.index')" :active="request()->routeIs('workouts.*')" icon="calendar">Tréninky</x-nav-link>
                     <x-nav-link :href="route('exercises.index')" :active="request()->routeIs('exercises.*')" icon="list">Cviky</x-nav-link>
                 </div>
             </div>
 
             <div class="flex items-center gap-3">
+                <a href="{{ route('workouts.create') }}" class="hidden items-center gap-1.5 rounded-xl bg-brand-500 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-400 md:inline-flex">
+                    <x-icon name="plus" class="size-4" /> Nový trénink
+                </a>
+
                 <x-dropdown align="right" width="w-60">
                     <x-slot name="trigger">
                         <button class="flex items-center gap-2 rounded-full p-0.5 pe-2 text-sm font-medium text-gray-300 transition hover:bg-white/5 hover:text-white focus:outline-none" aria-label="Uživatelské menu">
