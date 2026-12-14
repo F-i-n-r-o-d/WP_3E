@@ -38,6 +38,7 @@
         <nav class="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
             <div class="mx-auto flex max-w-md items-end px-2">
                 <x-tab-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" icon="home">Přehled</x-tab-link>
+                <x-tab-link :href="route('exercises.index')" :active="request()->routeIs('exercises.*')" icon="list">Cviky</x-tab-link>
             </div>
         </nav>
     </body>

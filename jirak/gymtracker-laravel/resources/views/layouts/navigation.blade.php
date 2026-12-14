@@ -9,6 +9,7 @@
 
                 <div class="hidden items-center gap-1 md:flex">
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" icon="home">Přehled</x-nav-link>
+                    <x-nav-link :href="route('exercises.index')" :active="request()->routeIs('exercises.*')" icon="list">Cviky</x-nav-link>
                 </div>
             </div>
 
