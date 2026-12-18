@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Crosshair, Gauge, LayoutGrid } from 'lucide-react';
+import { Bookmark, Crosshair, Gauge, LayoutGrid } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -13,6 +13,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard, home, sensitivity } from '@/routes';
+import { index as savedCrosshairs } from '@/routes/crosshairs';
 import type { NavItem } from '@/types';
 
 const accountNavItems: NavItem[] = [
@@ -20,6 +21,11 @@ const accountNavItems: NavItem[] = [
         title: 'Dashboard',
         href: dashboard(),
         icon: LayoutGrid,
+    },
+    {
+        title: 'My crosshairs',
+        href: savedCrosshairs(),
+        icon: Bookmark,
     },
 ];
 

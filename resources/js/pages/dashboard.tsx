@@ -30,7 +30,7 @@ export default function Dashboard() {
                 <Heading
                     title={t('Hello, :name', { name: auth.user.name })}
                     description={t(
-                        'Saving crosshairs and sensitivity setups to your account is coming soon. The tools already work.',
+                        'Crosshairs you save in the crosshair converter are under My crosshairs. Saving sensitivity setups is coming soon.',
                     )}
                 />
 
