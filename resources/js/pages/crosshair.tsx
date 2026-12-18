@@ -1,11 +1,12 @@
 import { Head } from '@inertiajs/react';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { CodeInput } from '@/components/bridge/code-input';
 import { ExportPanel } from '@/components/bridge/export-panel';
 import { GamePicker } from '@/components/bridge/game-picker';
 import { GameSupport } from '@/components/bridge/game-support';
 import { ParamsPanel } from '@/components/bridge/params-panel';
 import { Preview } from '@/components/bridge/preview';
+import { SavePanel } from '@/components/bridge/save-panel';
 import { Panel } from '@/components/bridge/ui';
 import { GAMES, RESOLUTIONS } from '@/lib/crosshair/games';
 import { usePersistentState } from '@/hooks/use-persistent-state';
@@ -15,18 +16,31 @@ import { renderCrosshair } from '@/lib/crosshair/render';
 import type { GameId } from '@/lib/crosshair/types';
 import {
     applyCode,
+    codeToSave,
     initialState,
+    openSaved,
     reviveState,
     STORAGE_KEY,
     type AppState,
 } from '@/lib/crosshair/state';
+import type { SavedCrosshair } from '@/types/saved';
 
-export default function Crosshair() {
+export default function Crosshair({ saved }: { saved?: SavedCrosshair }) {
     const [state, setState] = usePersistentState<AppState>(
         STORAGE_KEY,
         initialState,
         reviveState,
     );
+
+    // Otevřený crosshair z účtu přepíše hodnoty stránky jednou, když přijde
+    // (postup z dokumentace Reactu pro úpravu stavu podle nových props).
+    const [openedId, setOpenedId] = useState<number | null>(null);
+
+    if (saved && saved.id !== openedId) {
+        setOpenedId(saved.id);
+        setState((s) => openSaved(s, saved));
+    }
+
     const patch = useCallback(
         (p: Partial<AppState>) => setState((s) => ({ ...s, ...p })),
         [setState],
@@ -123,6 +137,13 @@ export default function Crosshair() {
                         onRes={(res) => patch({ res })}
                         how={state.how}
                         onHow={(how) => patch({ how })}
+                    />
+                    <SavePanel
+                        key={saved?.id ?? 'new'}
+                        saved={saved}
+                        game={state.game}
+                        settings={values}
+                        code={codeToSave(state)}
                     />
                 </div>
 
