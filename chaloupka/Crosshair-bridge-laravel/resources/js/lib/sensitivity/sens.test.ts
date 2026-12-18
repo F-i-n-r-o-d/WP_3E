@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { cmPer360, convertSens, SENS_GAMES } from './sens';
-import { reviveSensState } from './state';
+import {
+    initialSensState,
+    openSavedSens,
+    reviveSensState,
+    sensToSave,
+} from './state';
 
 const { cs2, val, ow, fn } = SENS_GAMES;
 
@@ -52,5 +57,38 @@ describe('uložený stav citlivosti', () => {
             changeDpi: false,
             toDpi: 400,
         });
+    });
+});
+
+describe('citlivost uložená v účtu', () => {
+    it('otevře uloženou citlivost i s novým DPI', () => {
+        const state = openSavedSens(initialSensState(), {
+            source_game: 'val',
+            sens: 0.3,
+            dpi: 1600,
+            target_dpi: 800,
+        });
+        expect(state).toMatchObject({
+            from: 'val',
+            sens: 0.3,
+            dpi: 1600,
+            changeDpi: true,
+            toDpi: 800,
+        });
+    });
+
+    it('bez nového DPI ho vypne a nechá poslední hodnotu pole', () => {
+        const state = openSavedSens(
+            { ...initialSensState(), changeDpi: true, toDpi: 3200 },
+            { source_game: 'cs2', sens: 2, dpi: 400, target_dpi: null },
+        );
+        expect(state.changeDpi).toBe(false);
+        expect(state.toDpi).toBe(3200);
+    });
+
+    it('uloží nové DPI, jen když je zapnuté', () => {
+        const state = { ...initialSensState(), toDpi: 3200 };
+        expect(sensToSave(state).target_dpi).toBeNull();
+        expect(sensToSave({ ...state, changeDpi: true }).target_dpi).toBe(3200);
     });
 });

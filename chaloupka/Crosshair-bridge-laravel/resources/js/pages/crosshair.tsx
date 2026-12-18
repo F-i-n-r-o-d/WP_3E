@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { useCallback, useMemo, useState } from 'react';
+import SavedCrosshairController from '@/actions/App/Http/Controllers/SavedCrosshairController';
 import { CodeInput } from '@/components/bridge/code-input';
 import { ExportPanel } from '@/components/bridge/export-panel';
 import { GamePicker } from '@/components/bridge/game-picker';
@@ -10,6 +11,7 @@ import { SavePanel } from '@/components/bridge/save-panel';
 import { Panel } from '@/components/bridge/ui';
 import { GAMES, RESOLUTIONS } from '@/lib/crosshair/games';
 import { usePersistentState } from '@/hooks/use-persistent-state';
+import { useTranslations } from '@/hooks/use-translations';
 import ToolLayout from '@/layouts/tool-layout';
 import { isEmptyModel, modelToCustom } from '@/lib/crosshair/models';
 import { renderCrosshair } from '@/lib/crosshair/render';
@@ -23,9 +25,11 @@ import {
     STORAGE_KEY,
     type AppState,
 } from '@/lib/crosshair/state';
+import { index as savedCrosshairs } from '@/routes/crosshairs';
 import type { SavedCrosshair } from '@/types/saved';
 
 export default function Crosshair({ saved }: { saved?: SavedCrosshair }) {
+    const t = useTranslations();
     const [state, setState] = usePersistentState<AppState>(
         STORAGE_KEY,
         initialState,
@@ -140,10 +144,25 @@ export default function Crosshair({ saved }: { saved?: SavedCrosshair }) {
                     />
                     <SavePanel
                         key={saved?.id ?? 'new'}
+                        label={t('4 · Save')}
+                        texts={{
+                            guest: t('To save crosshairs to your account,'),
+                            name: t('Crosshair name'),
+                            placeholder: t('e.g. My CS2 crosshair'),
+                            list: t('My crosshairs'),
+                        }}
                         saved={saved}
-                        game={state.game}
-                        settings={values}
-                        code={codeToSave(state)}
+                        data={{
+                            game: state.game,
+                            settings: values,
+                            code: codeToSave(state),
+                        }}
+                        storeUrl={SavedCrosshairController.store.url()}
+                        updateUrl={
+                            saved &&
+                            SavedCrosshairController.update.url(saved.id)
+                        }
+                        listHref={savedCrosshairs()}
                     />
                 </div>
 

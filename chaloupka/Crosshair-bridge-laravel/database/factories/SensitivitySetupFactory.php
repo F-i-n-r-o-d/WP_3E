@@ -21,7 +21,7 @@ class SensitivitySetupFactory extends Factory
         return [
             'user_id' => User::factory(),
             'name' => fake()->words(2, true),
-            'source_game' => fake()->randomElement(['cs2', 'val', 'ow', 'apex', 'cod', 'r6', 'fn']),
+            'source_game' => fake()->randomElement(SensitivitySetup::GAMES),
             'sens' => fake()->randomFloat(2, 0.2, 3),
             'dpi' => fake()->randomElement([400, 800, 1600]),
             'target_dpi' => null,

@@ -1,29 +1,44 @@
+import type { FormDataConvertible } from '@inertiajs/core';
 import { Link, router, usePage } from '@inertiajs/react';
+import type { InertiaLinkProps } from '@inertiajs/react';
 import { useState } from 'react';
-import SavedCrosshairController from '@/actions/App/Http/Controllers/SavedCrosshairController';
 import { Button, Panel } from '@/components/bridge/ui';
 import { useTranslations } from '@/hooks/use-translations';
-import type { GameId, Values } from '@/lib/crosshair/types';
 import { login, register } from '@/routes';
-import { index } from '@/routes/crosshairs';
-import type { SavedCrosshair } from '@/types/saved';
 
 interface Props {
-    /** The crosshair opened from the account, if any. */
-    saved?: SavedCrosshair;
-    game: GameId;
-    settings: Values;
-    code: string | null;
+    /** Panel heading, for example "4 · Uložit". */
+    label: string;
+    /** Texts that differ between the tools, already translated. */
+    texts: { guest: string; name: string; placeholder: string; list: string };
+    /** The item opened from the account, if any. */
+    saved?: { id: number; name: string };
+    /** What the page saves, without the name. */
+    data: Record<string, FormDataConvertible>;
+    /** Where a new item is saved (POST). */
+    storeUrl: string;
+    /** Where changes to the opened item are saved (PATCH). */
+    updateUrl?: string;
+    /** The list of saved items in the account. */
+    listHref: NonNullable<InertiaLinkProps['href']>;
 }
 
 const linkClass =
     'font-semibold text-cb-accent underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cb-accent';
 
 /**
- * Saves the crosshair on the page to the account. The server checks the values and the code again.
- * Guests see links to log in or register instead; the tool works for them without saving.
+ * Saves what is on a tool page to the account; the server checks it again.
+ * Guests see links to log in or register instead, and the tool works for them without saving.
  */
-export function SavePanel({ saved, game, settings, code }: Props) {
+export function SavePanel({
+    label,
+    texts,
+    saved,
+    data,
+    storeUrl,
+    updateUrl,
+    listHref,
+}: Props) {
     const t = useTranslations();
     const { auth } = usePage().props;
     const [name, setName] = useState(saved?.name ?? '');
@@ -32,9 +47,9 @@ export function SavePanel({ saved, game, settings, code }: Props) {
 
     if (!auth.user) {
         return (
-            <Panel id="save-label" label={t('4 · Save')}>
+            <Panel id="save-label" label={label}>
                 <p className="m-0 text-sm text-cb-muted">
-                    {t('To save crosshairs to your account,')}{' '}
+                    {texts.guest}{' '}
                     <Link href={login()} className={linkClass}>
                         {t('sign in')}
                     </Link>{' '}
@@ -48,7 +63,7 @@ export function SavePanel({ saved, game, settings, code }: Props) {
         );
     }
 
-    const data = { name, game, settings, code };
+    const payload = { ...data, name };
     const options = {
         preserveScroll: true,
         preserveState: true,
@@ -58,9 +73,10 @@ export function SavePanel({ saved, game, settings, code }: Props) {
         onError: (e: Record<string, string>) =>
             setErrors([...new Set(Object.values(e))]),
     };
+    const saveNew = () => router.post(storeUrl, payload, options);
 
     return (
-        <Panel id="save-label" label={t('4 · Save')}>
+        <Panel id="save-label" label={label}>
             <div className="grid gap-2.5">
                 {saved && (
                     <p className="m-0 text-sm text-cb-muted">
@@ -68,31 +84,25 @@ export function SavePanel({ saved, game, settings, code }: Props) {
                         <strong className="text-cb-ink">{saved.name}</strong>
                     </p>
                 )}
-                <label htmlFor="crosshair-name" className="font-semibold">
-                    {t('Crosshair name')}
+                <label htmlFor="saved-name" className="font-semibold">
+                    {texts.name}
                 </label>
                 <input
-                    id="crosshair-name"
+                    id="saved-name"
                     value={name}
                     maxLength={60}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder={t('e.g. My CS2 crosshair')}
+                    placeholder={texts.placeholder}
                     className="rounded-lg border border-cb-line bg-cb-sunk px-3 py-2.5 text-sm text-cb-ink focus:outline-2 focus:-outline-offset-1 focus:outline-cb-accent"
                 />
                 <div className="flex flex-wrap gap-1.5">
-                    {saved ? (
+                    {saved && updateUrl ? (
                         <>
                             <Button
                                 variant="primary"
                                 disabled={processing}
                                 onClick={() =>
-                                    router.patch(
-                                        SavedCrosshairController.update.url(
-                                            saved.id,
-                                        ),
-                                        data,
-                                        options,
-                                    )
+                                    router.patch(updateUrl, payload, options)
                                 }
                             >
                                 {t('Save changes')}
@@ -100,13 +110,7 @@ export function SavePanel({ saved, game, settings, code }: Props) {
                             <Button
                                 variant="ghost"
                                 disabled={processing}
-                                onClick={() =>
-                                    router.post(
-                                        SavedCrosshairController.store.url(),
-                                        data,
-                                        options,
-                                    )
-                                }
+                                onClick={saveNew}
                             >
                                 {t('Save as new')}
                             </Button>
@@ -115,13 +119,7 @@ export function SavePanel({ saved, game, settings, code }: Props) {
                         <Button
                             variant="primary"
                             disabled={processing}
-                            onClick={() =>
-                                router.post(
-                                    SavedCrosshairController.store.url(),
-                                    data,
-                                    options,
-                                )
-                            }
+                            onClick={saveNew}
                         >
                             {t('Save to account')}
                         </Button>
@@ -137,8 +135,8 @@ export function SavePanel({ saved, game, settings, code }: Props) {
                         ))}
                     </ul>
                 )}
-                <Link href={index()} className={`${linkClass} text-sm`}>
-                    {t('My crosshairs')}
+                <Link href={listHref} className={`${linkClass} text-sm`}>
+                    {texts.list}
                 </Link>
             </div>
         </Panel>

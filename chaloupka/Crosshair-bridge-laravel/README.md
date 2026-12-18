@@ -115,8 +115,8 @@ and open http://localhost:8000. This runs the Laravel server, the queue worker a
 | 4    | Database design: tables, models and factories for saved items                                                                 | done    |
 | 5    | Accounts in Czech: register, log in, profile, password, delete account                                                        | done    |
 | 6    | Save crosshairs to your account, reopen, rename, delete; "My saved" page; PHP code parsers checking saved codes on the server | done    |
-| 7    | Save sensitivity setups to your account                                                                                       | next    |
-| 8    | Sharing: public link for a crosshair, gallery of public crosshairs                                                            | planned |
+| 7    | Save sensitivity setups to your account                                                                                       | done    |
+| 8    | Sharing: public link for a crosshair, gallery of public crosshairs                                                            | next    |
 | 9    | Hand-in: push to the shared class repository in the surname folder, open the pull requests                                    | planned |
 | 10   | Optional, after the deadline: deploy to Laravel Cloud                                                                         | planned |
 
@@ -475,6 +475,50 @@ composer run dev
 
 The parser tests try every branch of the parsers on purpose, but the coverage (NFR-07 asks for 90 %) has not been measured yet. PHP on this machine has no coverage driver (Xdebug or PCOV).
 
+### Step 7: Saving sensitivity setups
+
+**Goal:** a logged-in user saves their mouse sensitivity (game, sensitivity, DPI and an optional new DPI) under a name, and opens, changes, renames or deletes it later. It works the same way as saving crosshairs in step 6.
+
+**What was done**
+
+1. `SavedSensitivityController` with the same five actions as for crosshairs, at `/moje-citlivosti`:
+
+    | Address                        | Action    | What it does                                       |
+    | ------------------------------ | --------- | -------------------------------------------------- |
+    | `GET /moje-citlivosti`         | `index`   | the "Moje citlivosti" page, the last changed first |
+    | `POST /moje-citlivosti`        | `store`   | saves the setup from the sensitivity page          |
+    | `GET /moje-citlivosti/{id}`    | `show`    | opens a saved setup in the sensitivity page        |
+    | `PATCH /moje-citlivosti/{id}`  | `update`  | renames it, or saves new values over it            |
+    | `DELETE /moje-citlivosti/{id}` | `destroy` | deletes it                                         |
+
+    Saving, changing and deleting are limited to 60 requests a minute, like crosshairs.
+
+2. `StoreSensitivitySetupRequest` checks the values with the same limits as the page's fields: a game from `SensitivitySetup::GAMES` (the ids of `SENS_ORDER` in `sens.ts`), sensitivity 0.001–1000, DPI and new DPI 50–32000. `UpdateSensitivitySetupRequest` renames when it gets only a name.
+3. `SensitivitySetupPolicy`: only the owner opens, changes or deletes a setup.
+4. **Panel 3 · Uložit** on the sensitivity page, under the input panel. The panel from step 6 became one component for both tools (`components/bridge/save-panel.tsx`); each page gives it its texts, its addresses and the values to send.
+5. **"Moje citlivosti" page** (`pages/sensitivity-setups/index.tsx`), in the account sidebar. Each row shows the game, the sensitivity and DPI, the distance per 360° turn and the new DPI if there is one. The rows of both "Moje …" pages are now one component (`components/saved-item-row.tsx`) with **Otevřít**, **Přejmenovat** and **Smazat**.
+6. `openSavedSens()` and `sensToSave()` in `lib/sensitivity/state.ts` move values between the page state and the saved setup. The page keeps "Převést i na jiné DPI" as an on/off switch with a value; the database has only `target_dpi`, empty when the switch is off (see step 4).
+7. The dashboard now points to both lists. New texts are in `lang/cs.json`.
+8. Tests: `tests/Feature/SavedSensitivitySetupsTest.php` (11 tests) and three more in `sens.test.ts`.
+
+**How it works**
+
+The same as saving a crosshair (see [step 6](#step-6-saving-crosshairs)): the panel sends the values, the Form Request checks them, `store()` creates the row through `$request->user()->sensitivitySetups()` and redirects to `/moje-citlivosti/{id}`, where the page puts the saved values into its state once.
+
+One detail: saving changes with the new DPI switched off sends `target_dpi` as empty, and `update()` stores it as empty even if the request leaves it out, so an old new-DPI value does not stay behind.
+
+**Check it**
+
+```bash
+composer run dev
+```
+
+- Log in, open **Citlivost**, type a name in **3 · Uložit** and click **Uložit do účtu**. The address changes to `/moje-citlivosti/1`.
+- **Moje citlivosti** in the sidebar lists it, for example "CS2 · 1,5 při 800 DPI · 34,6 cm na 360°".
+- **Otevřít** loads it back into the tool, with the new DPI switched on if it was saved with one.
+
+`php artisan test` passes 96 tests, `npm test` passes 24. PHPStan, `npm run check`, `npm run types:check` and `npm run build` pass.
+
 ## Project structure
 
 Only the parts specific to Crosshair Bridge are listed. Everything else is the standard Laravel layout.
@@ -522,7 +566,13 @@ app/Http/Requests/StoreCrosshairRequest.php, UpdateCrosshairRequest.php  checks 
 app/Rules/ShareCode.php           the code must be readable by the game
 app/Policies/CrosshairPolicy.php  only the owner opens, changes or deletes
 resources/js/pages/crosshairs/index.tsx  the Moje crosshairy page
-resources/js/components/bridge/save-panel.tsx  panel 4 · Uložit on the crosshair page
+resources/js/components/bridge/save-panel.tsx  the Uložit panel of both tools
+resources/js/components/saved-item-row.tsx  one row of a Moje … list: open, rename, delete
+app/Http/Controllers/SavedSensitivityController.php  /moje-citlivosti: list, save, open, change, delete
+app/Http/Requests/StoreSensitivitySetupRequest.php, UpdateSensitivitySetupRequest.php  checks a sensitivity setup
+app/Policies/SensitivitySetupPolicy.php  only the owner opens, changes or deletes
+resources/js/pages/sensitivity-setups/index.tsx  the Moje citlivosti page
+tests/Feature/SavedSensitivitySetupsTest.php  saving setups, checking, owner only, request limit
 resources/js/components/bridge/crosshair-thumbnail.tsx  small picture of a saved crosshair
 tests/Unit/Crosshair/             PHP parser tests, the same codes as codes.test.ts
 tests/Feature/SavedCrosshairsTest.php  saving, checking, owner only, request limit

@@ -29,6 +29,11 @@ class SensitivitySetup extends Model
     use HasFactory;
 
     /**
+     * The games of the sensitivity page, the same ids as SENS_ORDER in lib/sensitivity/sens.ts.
+     */
+    public const GAMES = ['cs2', 'val', 'ow', 'apex', 'cod', 'r6', 'fn'];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
