@@ -31,14 +31,22 @@ How the project meets them:
 
 Development happens in this repository. After each merged step, `main` is copied into the author's folder of the shared class repository [F-i-n-r-o-d/WP_3E](https://github.com/F-i-n-r-o-d/WP_3E), at `chaloupka/Crosshair-bridge-laravel/`, on the branch `chaloupka_my_first_branch`. The teacher merges that branch into the class repository's `main` through a pull request.
 
-In the local clone of the class repository (`C:\Users\TheSp\WP_3E`), the copy is updated with:
+The teacher squash-merges pull requests: the whole pull request becomes one commit on the class repository's `main`. The branch's own commits never become part of `main`'s history, so GitHub would compare a new pull request against an old starting point and show every earlier step again. Merging `main` into the branch first moves that starting point to the current `main`. Each copy is made like this, in the local clone of the class repository (`C:\Users\TheSp\WP_3E`):
 
 ```bash
-git subtree pull --prefix=chaloupka/Crosshair-bridge-laravel C:/Users/TheSp/Crosshair-bridge-laravel main
+git fetch origin
+git checkout chaloupka_my_first_branch
+# move the starting point of the pull request to the current main
+git merge origin/main
+# replace the app folder with this repository's main
+git fetch C:/Users/TheSp/Crosshair-bridge-laravel main
+git rm -r -q chaloupka/Crosshair-bridge-laravel
+git read-tree --prefix=chaloupka/Crosshair-bridge-laravel/ -u FETCH_HEAD^{tree}
+git commit -m "Update Crosshair-bridge-laravel to step N"
 git push origin chaloupka_my_first_branch
 ```
 
-`git subtree` brings in the whole history, so the class repository has every commit and every step merge too. The first copy was pushed after step 2.
+The pull request then shows only what changed since the last merged pull request, and the push never has to overwrite anything on GitHub. The detailed history of every step stays in this repository. Until step 6, the copy was made with `git subtree pull`.
 
 - Every step is done on its own branch, named `step-N-short-name` (for example `step-3-ui`).
 - A step's branch is merged into `main` with a merge commit (`git merge --no-ff`), which is what accepting a pull request does on GitHub. `main` only ever receives merges.
