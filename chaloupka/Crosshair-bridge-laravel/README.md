@@ -99,18 +99,18 @@ and open http://localhost:8000. This runs the Laravel server, the queue worker a
 
 ## Roadmap
 
-| Step | Goal                                                                                       | Status  |
-| ---- | ------------------------------------------------------------------------------------------ | ------- |
-| 1    | Project foundation: Laravel app, name, git repository, this README                         | done    |
-| 2    | Port the conversion logic (code parsers, pixel model, sensitivity)                         | done    |
-| 3    | Port the UI: both tools as pages, same look and behavior as before                         | done    |
-| 4    | Database design: tables, models and factories for saved items                              | next    |
-| 5    | Accounts in Czech: register, log in, profile, password, delete account                     | done    |
-| 6    | Save crosshairs to your account, reopen, rename, delete; "My saved" page                   | planned |
-| 7    | Save sensitivity setups to your account                                                    | planned |
-| 8    | Sharing: public link for a crosshair, gallery of public crosshairs                         | planned |
-| 9    | Hand-in: push to the shared class repository in the surname folder, open the pull requests | planned |
-| 10   | Optional, after the deadline: deploy to Laravel Cloud                                      | planned |
+| Step | Goal                                                                                                                          | Status  |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------- | ------- |
+| 1    | Project foundation: Laravel app, name, git repository, this README                                                            | done    |
+| 2    | Port the conversion logic (code parsers, pixel model, sensitivity)                                                            | done    |
+| 3    | Port the UI: both tools as pages, same look and behavior as before                                                            | done    |
+| 4    | Database design: tables, models and factories for saved items                                                                 | done    |
+| 5    | Accounts in Czech: register, log in, profile, password, delete account                                                        | done    |
+| 6    | Save crosshairs to your account, reopen, rename, delete; "My saved" page; PHP code parsers checking saved codes on the server | next    |
+| 7    | Save sensitivity setups to your account                                                                                       | planned |
+| 8    | Sharing: public link for a crosshair, gallery of public crosshairs                                                            | planned |
+| 9    | Hand-in: push to the shared class repository in the surname folder, open the pull requests                                    | planned |
+| 10   | Optional, after the deadline: deploy to Laravel Cloud                                                                         | planned |
 
 Step 9 has to be finished before the first lesson after the Christmas holidays.
 
@@ -265,6 +265,78 @@ composer run dev
 
 `php artisan test` passes 45 tests, `npm test` passes 18. `npm run check`, `npm run types:check` and `npm run build` pass.
 
+### Step 4: Database design
+
+**Goal:** tables, models and factories for what a user can save: crosshairs (FR-12, step 6) and sensitivity setups (step 7).
+
+Done after step 5, see [Roadmap](#roadmap). Nothing in the browser changes yet. Steps 6 and 7 add the pages that use these tables.
+
+**What was done**
+
+1. Created the models with `php artisan make:model Crosshair -mf` and `php artisan make:model SensitivitySetup -mf`. `-mf` also creates the migration and the factory.
+2. The `crosshairs` table:
+
+    | Column       | Type                | What it holds                                                                 |
+    | ------------ | ------------------- | ----------------------------------------------------------------------------- |
+    | `id`         | number              |                                                                               |
+    | `user_id`    | number, foreign key | who saved it; deleting the user deletes their crosshairs                      |
+    | `name`       | text, max 60        | the name the user gives it                                                    |
+    | `game`       | text, max 16        | `cs2`, `val`, `ow` or `custom`, the same ids as the crosshair page            |
+    | `settings`   | JSON                | the game's form values, for example `{"color": "#00ffff", "thickness": 2, …}` |
+    | `code`       | long text, optional | the share code it was loaded from, for games that have one (CS2, Valorant)    |
+    | `created_at` | date                |                                                                               |
+    | `updated_at` | date                |                                                                               |
+
+3. The `sensitivity_setups` table:
+
+    | Column        | Type                   | What it holds                                                            |
+    | ------------- | ---------------------- | ------------------------------------------------------------------------ |
+    | `id`          | number                 |                                                                          |
+    | `user_id`     | number, foreign key    | who saved it; deleting the user deletes their setups                     |
+    | `name`        | text, max 60           | the name the user gives it                                               |
+    | `source_game` | text, max 16           | `cs2`, `val`, `ow`, `apex`, `cod`, `r6` or `fn`                          |
+    | `sens`        | decimal number         | the sensitivity in that game, for example `1.25`                         |
+    | `dpi`         | whole number           | the mouse DPI                                                            |
+    | `target_dpi`  | whole number, optional | a new DPI to convert to (the **Převést i na jiné DPI** switch), or empty |
+    | `created_at`  | date                   |                                                                          |
+    | `updated_at`  | date                   |                                                                          |
+
+4. The models `Crosshair` and `SensitivitySetup` (the "M" of MVC). Each lists the columns a form may fill (`#[Fillable]`), how values are converted (`settings` JSON ↔ PHP array, `sens` → decimal number) and `user()`, the user who owns it. `User` got the other side: `crosshairs()` and `sensitivitySetups()`.
+5. Factories make test data that looks like what the pages save: a CS2 crosshair with the page's default values by default, `->valorant()` for the Valorant sample code, `->withTargetDpi()` for a setup with a new DPI.
+6. `DatabaseSeeder` gives the test user `test@example.com` two crosshairs and a sensitivity setup.
+7. `tests/Feature/SavedItemsTest.php`: a user sees only their own saved items, the JSON settings and decimal sensitivity come back unchanged, and deleting an account in the settings also deletes everything it saved (NFR-06).
+
+**How it works**
+
+Why the crosshair values are one JSON column instead of a column per value: every game has different values. CS2 has 12, Valorant 23 with names like `0l` (inner lines length), the custom editor 21. Separate columns would mean dozens of columns, most of them empty in every row, and a migration for every new game. NFR-07 asks that adding a game changes nothing in the other games. With JSON, a new game only needs its own class (step 6). The share code is kept next to the values, so the crosshair can be shared again as a code (FR-14).
+
+Why there is no separate on/off column for the new DPI: an empty `target_dpi` already means "keep the same DPI".
+
+How deleting an account removes its data: `user_id` is a foreign key with `cascadeOnDelete()`. When the starter kit deletes a row from `users`, the database itself deletes that user's rows in `crosshairs` and `sensitivity_setups`. SQLite checks foreign keys only when it is told to, which Laravel does by default (`foreign_key_constraints` in `config/database.php`).
+
+In code, one user's items are read through the relation:
+
+```php
+$user->crosshairs()->latest()->get();       // their crosshairs, newest first
+$crosshair->settings['color'];              // "#00ffff", already a PHP array
+$crosshair->user->email;                    // who saved it
+```
+
+Locally the database is the SQLite file `database/database.sqlite`. The requirements ask for MySQL or PostgreSQL in production (NFR-10). The migrations use only column types both have, so production only changes `DB_CONNECTION` and the `DB_…` values in `.env`.
+
+Server-side checking of the values and codes is part of step 6, together with the PHP version of the code parsers (NFR-05, NFR-07).
+
+**Check it**
+
+```bash
+php artisan migrate
+php artisan test --filter=SavedItemsTest
+```
+
+`php artisan migrate` adds the two tables and keeps existing accounts. To see the seeded data, `php artisan migrate:fresh --seed` rebuilds the database (it deletes all local accounts) and creates `test@example.com` with the password `password`.
+
+`php artisan test` passes 39 tests. PHPStan (`vendor/bin/phpstan analyse --memory-limit=1G`) finds no errors.
+
 ### Step 5: Accounts in Czech
 
 **Goal:** a simple registration and login (an assignment rule), in Czech, with all texts in Laravel's language files so English can be added later (NFR-08 in the requirements).
@@ -349,6 +421,13 @@ resources/js/components/bridge/   the original app's components
 ├── how-to.tsx                    install steps for Kovaak's and Aim Lab
 └── game-support.tsx              which games have a share code
 tests/Feature/ToolPagesTest.php   both pages open for guests and users
+app/Models/
+├── Crosshair.php                 a saved crosshair: game, settings JSON, share code
+└── SensitivitySetup.php          a saved sensitivity: game, sens, DPI, new DPI
+database/migrations/…_create_crosshairs_table.php, …_create_sensitivity_setups_table.php
+database/factories/               test data for users, crosshairs and setups
+database/seeders/DatabaseSeeder.php  test user with sample saved items
+tests/Feature/SavedItemsTest.php  saved items belong to one user, deleted with the account
 lang/
 ├── cs.json                       Czech texts of the account pages and emails, keyed by English
 └── cs/                           Czech validation, login and password reset messages
