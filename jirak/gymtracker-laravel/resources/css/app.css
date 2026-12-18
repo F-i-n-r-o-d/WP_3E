@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    /* čísla v tabulkách sérií se nemají „hýbat“ */
+    .tabular {
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* šipky u number inputů jsou na mobilu k ničemu a berou místo */
+    input[type='number']::-webkit-inner-spin-button,
+    input[type='number']::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+    input[type='number'] {
+        -moz-appearance: textfield;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+}
+
+@layer components {
+    .card {
+        @apply rounded-2xl bg-white shadow-sm ring-1 ring-gray-900/5;
+    }
+}
