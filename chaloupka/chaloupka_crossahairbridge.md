@@ -122,7 +122,7 @@ Aplikace splňuje WCAG 2.1 na úrovni AA: všechna pole mají popisky, celá apl
 - Hesla se ukládají jen jako hash (bcrypt nebo Argon2).
 
 #### NFR-06 Ochrana osobních údajů
-Aplikace ukládá jen e-mail, hash hesla a uložené crosshairy. Uživatel může smazat účet i se všemi daty (GDPR). Bez přihlášení se nic neukládá na server.
+Aplikace ukládá jen jméno (přezdívku), e-mail, hash hesla, uložené crosshairy a uložená nastavení citlivosti. Uživatel může smazat účet i se všemi daty (GDPR). Bez přihlášení se nic neukládá na server.
 
 #### NFR-07 Udržovatelnost a rozšiřitelnost
 - Každá hra je samostatná třída se společným rozhraním (parser kódu, výchozí hodnoty, převod na pixelový model). Přidání další hry nevyžaduje změny v ostatních hrách.
