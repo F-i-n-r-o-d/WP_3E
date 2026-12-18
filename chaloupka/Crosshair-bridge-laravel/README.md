@@ -31,14 +31,22 @@ How the project meets them:
 
 Development happens in this repository. After each merged step, `main` is copied into the author's folder of the shared class repository [F-i-n-r-o-d/WP_3E](https://github.com/F-i-n-r-o-d/WP_3E), at `chaloupka/Crosshair-bridge-laravel/`, on the branch `chaloupka_my_first_branch`. The teacher merges that branch into the class repository's `main` through a pull request.
 
-In the local clone of the class repository (`C:\Users\TheSp\WP_3E`), the copy is updated with:
+The teacher squash-merges pull requests: the whole pull request becomes one commit on the class repository's `main`. The branch's own commits never become part of `main`'s history, so GitHub would compare a new pull request against an old starting point and show every earlier step again. Merging `main` into the branch first moves that starting point to the current `main`. Each copy is made like this, in the local clone of the class repository (`C:\Users\TheSp\WP_3E`):
 
 ```bash
-git subtree pull --prefix=chaloupka/Crosshair-bridge-laravel C:/Users/TheSp/Crosshair-bridge-laravel main
+git fetch origin
+git checkout chaloupka_my_first_branch
+# move the starting point of the pull request to the current main
+git merge origin/main
+# replace the app folder with this repository's main
+git fetch C:/Users/TheSp/Crosshair-bridge-laravel main
+git rm -r -q chaloupka/Crosshair-bridge-laravel
+git read-tree --prefix=chaloupka/Crosshair-bridge-laravel/ -u FETCH_HEAD^{tree}
+git commit -m "Update Crosshair-bridge-laravel to step N"
 git push origin chaloupka_my_first_branch
 ```
 
-`git subtree` brings in the whole history, so the class repository has every commit and every step merge too. The first copy was pushed after step 2.
+The pull request then shows only what changed since the last merged pull request, and the push never has to overwrite anything on GitHub. The detailed history of every step stays in this repository. Until step 6, the copy was made with `git subtree pull`.
 
 - Every step is done on its own branch, named `step-N-short-name` (for example `step-3-ui`).
 - A step's branch is merged into `main` with a merge commit (`git merge --no-ff`), which is what accepting a pull request does on GitHub. `main` only ever receives merges.
@@ -99,18 +107,18 @@ and open http://localhost:8000. This runs the Laravel server, the queue worker a
 
 ## Roadmap
 
-| Step | Goal                                                                                       | Status  |
-| ---- | ------------------------------------------------------------------------------------------ | ------- |
-| 1    | Project foundation: Laravel app, name, git repository, this README                         | done    |
-| 2    | Port the conversion logic (code parsers, pixel model, sensitivity)                         | done    |
-| 3    | Port the UI: both tools as pages, same look and behavior as before                         | done    |
-| 4    | Database design: tables, models and factories for saved items                              | next    |
-| 5    | Accounts in Czech: register, log in, profile, password, delete account                     | done    |
-| 6    | Save crosshairs to your account, reopen, rename, delete; "My saved" page                   | planned |
-| 7    | Save sensitivity setups to your account                                                    | planned |
-| 8    | Sharing: public link for a crosshair, gallery of public crosshairs                         | planned |
-| 9    | Hand-in: push to the shared class repository in the surname folder, open the pull requests | planned |
-| 10   | Optional, after the deadline: deploy to Laravel Cloud                                      | planned |
+| Step | Goal                                                                                                                          | Status  |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------- | ------- |
+| 1    | Project foundation: Laravel app, name, git repository, this README                                                            | done    |
+| 2    | Port the conversion logic (code parsers, pixel model, sensitivity)                                                            | done    |
+| 3    | Port the UI: both tools as pages, same look and behavior as before                                                            | done    |
+| 4    | Database design: tables, models and factories for saved items                                                                 | done    |
+| 5    | Accounts in Czech: register, log in, profile, password, delete account                                                        | done    |
+| 6    | Save crosshairs to your account, reopen, rename, delete; "My saved" page; PHP code parsers checking saved codes on the server | done    |
+| 7    | Save sensitivity setups to your account                                                                                       | next    |
+| 8    | Sharing: public link for a crosshair, gallery of public crosshairs                                                            | planned |
+| 9    | Hand-in: push to the shared class repository in the surname folder, open the pull requests                                    | planned |
+| 10   | Optional, after the deadline: deploy to Laravel Cloud                                                                         | planned |
 
 Step 9 has to be finished before the first lesson after the Christmas holidays.
 
@@ -265,6 +273,78 @@ composer run dev
 
 `php artisan test` passes 45 tests, `npm test` passes 18. `npm run check`, `npm run types:check` and `npm run build` pass.
 
+### Step 4: Database design
+
+**Goal:** tables, models and factories for what a user can save: crosshairs (FR-12, step 6) and sensitivity setups (step 7).
+
+Done after step 5, see [Roadmap](#roadmap). Nothing in the browser changes yet. Steps 6 and 7 add the pages that use these tables.
+
+**What was done**
+
+1. Created the models with `php artisan make:model Crosshair -mf` and `php artisan make:model SensitivitySetup -mf`. `-mf` also creates the migration and the factory.
+2. The `crosshairs` table:
+
+    | Column       | Type                | What it holds                                                                 |
+    | ------------ | ------------------- | ----------------------------------------------------------------------------- |
+    | `id`         | number              |                                                                               |
+    | `user_id`    | number, foreign key | who saved it; deleting the user deletes their crosshairs                      |
+    | `name`       | text, max 60        | the name the user gives it                                                    |
+    | `game`       | text, max 16        | `cs2`, `val`, `ow` or `custom`, the same ids as the crosshair page            |
+    | `settings`   | JSON                | the game's form values, for example `{"color": "#00ffff", "thickness": 2, …}` |
+    | `code`       | long text, optional | the share code it was loaded from, for games that have one (CS2, Valorant)    |
+    | `created_at` | date                |                                                                               |
+    | `updated_at` | date                |                                                                               |
+
+3. The `sensitivity_setups` table:
+
+    | Column        | Type                   | What it holds                                                            |
+    | ------------- | ---------------------- | ------------------------------------------------------------------------ |
+    | `id`          | number                 |                                                                          |
+    | `user_id`     | number, foreign key    | who saved it; deleting the user deletes their setups                     |
+    | `name`        | text, max 60           | the name the user gives it                                               |
+    | `source_game` | text, max 16           | `cs2`, `val`, `ow`, `apex`, `cod`, `r6` or `fn`                          |
+    | `sens`        | decimal number         | the sensitivity in that game, for example `1.25`                         |
+    | `dpi`         | whole number           | the mouse DPI                                                            |
+    | `target_dpi`  | whole number, optional | a new DPI to convert to (the **Převést i na jiné DPI** switch), or empty |
+    | `created_at`  | date                   |                                                                          |
+    | `updated_at`  | date                   |                                                                          |
+
+4. The models `Crosshair` and `SensitivitySetup` (the "M" of MVC). Each lists the columns a form may fill (`#[Fillable]`), how values are converted (`settings` JSON ↔ PHP array, `sens` → decimal number) and `user()`, the user who owns it. `User` got the other side: `crosshairs()` and `sensitivitySetups()`.
+5. Factories make test data that looks like what the pages save: a CS2 crosshair with the page's default values by default, `->valorant()` for the Valorant sample code, `->withTargetDpi()` for a setup with a new DPI.
+6. `DatabaseSeeder` gives the test user `test@example.com` two crosshairs and a sensitivity setup.
+7. `tests/Feature/SavedItemsTest.php`: a user sees only their own saved items, the JSON settings and decimal sensitivity come back unchanged, and deleting an account in the settings also deletes everything it saved (NFR-06).
+
+**How it works**
+
+Why the crosshair values are one JSON column instead of a column per value: every game has different values. CS2 has 12, Valorant 23 with names like `0l` (inner lines length), the custom editor 21. Separate columns would mean dozens of columns, most of them empty in every row, and a migration for every new game. NFR-07 asks that adding a game changes nothing in the other games. With JSON, a new game only needs its own class (step 6). The share code is kept next to the values, so the crosshair can be shared again as a code (FR-14).
+
+Why there is no separate on/off column for the new DPI: an empty `target_dpi` already means "keep the same DPI".
+
+How deleting an account removes its data: `user_id` is a foreign key with `cascadeOnDelete()`. When the starter kit deletes a row from `users`, the database itself deletes that user's rows in `crosshairs` and `sensitivity_setups`. SQLite checks foreign keys only when it is told to, which Laravel does by default (`foreign_key_constraints` in `config/database.php`).
+
+In code, one user's items are read through the relation:
+
+```php
+$user->crosshairs()->latest()->get();       // their crosshairs, newest first
+$crosshair->settings['color'];              // "#00ffff", already a PHP array
+$crosshair->user->email;                    // who saved it
+```
+
+Locally the database is the SQLite file `database/database.sqlite`. The requirements ask for MySQL or PostgreSQL in production (NFR-10). The migrations use only column types both have, so production only changes `DB_CONNECTION` and the `DB_…` values in `.env`.
+
+Server-side checking of the values and codes is part of step 6, together with the PHP version of the code parsers (NFR-05, NFR-07).
+
+**Check it**
+
+```bash
+php artisan migrate
+php artisan test --filter=SavedItemsTest
+```
+
+`php artisan migrate` adds the two tables and keeps existing accounts. To see the seeded data, `php artisan migrate:fresh --seed` rebuilds the database (it deletes all local accounts) and creates `test@example.com` with the password `password`.
+
+`php artisan test` passes 39 tests. PHPStan (`vendor/bin/phpstan analyse --memory-limit=1G`) finds no errors.
+
 ### Step 5: Accounts in Czech
 
 **Goal:** a simple registration and login (an assignment rule), in Czech, with all texts in Laravel's language files so English can be added later (NFR-08 in the requirements).
@@ -321,6 +401,80 @@ composer run dev
 
 `php artisan test` passes 35 tests, `npm test` passes 18. `npm run check`, `npm run types:check` and `npm run build` pass.
 
+### Step 6: Saving crosshairs
+
+**Goal:** a logged-in user saves a crosshair under their own name, opens it later, changes it, renames it or deletes it (FR-12). The server checks every saved crosshair again, including its share code (NFR-05), with PHP classes for the games (NFR-07).
+
+**What was done**
+
+1. **The games in PHP** (`app/Crosshair/`). Until now the code parsers existed only in TypeScript, so the server could not check a code. Each game is now a PHP class with the shared interface `Game`:
+
+    | Method        | What it does                                                                   |
+    | ------------- | ------------------------------------------------------------------------------ |
+    | `id()`        | `cs2`, `val`, `ow` or `custom`, the same ids as in TypeScript and the database |
+    | `defaults()`  | the values a new crosshair starts with                                         |
+    | `rules()`     | Laravel validation rules for each value                                        |
+    | `hasCode()`   | whether the game has a share code                                              |
+    | `parseCode()` | reads a share code into values, or throws `CodeException`                      |
+
+    `Games` lists the four classes (`Cs2`, `Valorant`, `Overwatch`, `Custom`). Adding a game means a new class and one line in that list; the other games stay untouched.
+
+    `Cs2ShareCode` turns CS2 code text into bytes and back. The code is a 256-bit number written in base 57, which does not fit into a PHP integer (64 bits), so it is kept as an array of bytes and multiplied by 57 one byte at a time. No extra PHP extension is needed.
+
+    `Numbers` rounds exactly like JavaScript, so both parsers give the same result: JavaScript's `Math.round(-2.5)` is −2, PHP's `round(-2.5)` is −3.
+
+2. **Unit tests for the parsers** (`tests/Unit/Crosshair/`, plain PHPUnit without Laravel). The first tests use the same codes and the same expected values as the TypeScript tests in `codes.test.ts`, which shows both parsers read a code the same way. More tests build codes byte by byte (with `Cs2ShareCode::encode()`) to cover what the TypeScript tests skip: the transitional codes (versions 3 and 4), unknown versions, an old code with its own color, a code whose number is too big, and Valorant codes with missing or unreadable values.
+3. **Checking on the server** (`app/Http/Requests/StoreCrosshairRequest.php`). A saved crosshair is checked with the rules of its game: `settings.thickness` with the rule from `Cs2::rules()`, and so on. The share code must be readable by the game's parser (`app/Rules/ShareCode.php`); its error message is the parser's own, in Czech. Games without a code (Overwatch 2, the custom editor) may not send one. Values the game does not know are dropped, and numbers sent as text are stored as numbers.
+
+    The limits are those of the codes, not of the sliders. A new CS2 code stores the length in a whole byte (up to 255), and an old code converted to pixels can be longer still, while the slider stops at 60. With the slider limits, a real code from the game could not be saved.
+
+4. **Controller, policy and routes.** `SavedCrosshairController` has five actions, all for logged-in users only:
+
+    | Address                        | Action    | What it does                                       |
+    | ------------------------------ | --------- | -------------------------------------------------- |
+    | `GET /moje-crosshairy`         | `index`   | the "Moje crosshairy" page, the last changed first |
+    | `POST /moje-crosshairy`        | `store`   | saves the crosshair from the crosshair page        |
+    | `GET /moje-crosshairy/{id}`    | `show`    | opens a saved crosshair in the crosshair page      |
+    | `PATCH /moje-crosshairy/{id}`  | `update`  | renames it, or saves new values over it            |
+    | `DELETE /moje-crosshairy/{id}` | `destroy` | deletes it                                         |
+
+    `CrosshairPolicy` allows opening, changing and deleting only to the owner; anyone else gets 403. Saving, changing and deleting are limited to 60 requests a minute per user (`throttle:60,1`, NFR-05).
+
+5. **"Moje crosshairy" page** (`pages/crosshairs/index.tsx`), in the account sidebar. Each crosshair has a small picture drawn by the same code as the preview (`crosshair-thumbnail.tsx`), its game and date, and **Otevřít**, **Přejmenovat** and **Smazat**. Deleting asks once more.
+6. **Panel 4 · Uložit** on the crosshair page (`components/bridge/save-panel.tsx`). Logged in: a name and **Uložit do účtu**. After saving, the address changes to the saved crosshair and the panel offers **Uložit změny** and **Uložit jako nový**. Guests see links to log in or register; the tool works for them as before, without saving anything to the server (NFR-06).
+7. All new texts are in `lang/cs.json`, including the parser errors (NFR-08). The dashboard no longer says saving is coming soon.
+8. Tests: `tests/Feature/SavedCrosshairsTest.php` (17 tests: saving each game, wrong codes and values, renaming, opening, deleting, owner only, the request limit) and `state.test.ts` for opening a saved crosshair in the page.
+
+**How it works**
+
+Saving:
+
+1. The panel sends the name, the game, the game's values and the share code (only if it can be read) with `router.post()`.
+2. `StoreCrosshairRequest::rules()` looks up the game class by the `game` value, then adds its rules for each value and the `ShareCode` rule for the code. If anything fails, Laravel sends the errors back and the panel shows them, already in Czech.
+3. `store()` creates the row through `$request->user()->crosshairs()`, so `user_id` is always the logged-in user, never a value from the browser. Then it redirects to `/moje-crosshairy/{id}` with the toast "Crosshair je uložený."
+
+Opening:
+
+1. `show()` checks the policy and renders the same `crosshair` page as the home page, with one more prop, `saved`.
+2. The page sees a `saved` it has not opened yet and puts its game, values and code into the page state (`openSaved()` in `lib/crosshair/state.ts`). The state is still kept in `localStorage`, so the tool behaves the same as before; the saved crosshair only fills it.
+
+The live preview and the PNG export stay in the browser (TypeScript). The PHP classes only check what is saved, so the pixel model from `models.ts` was not ported to PHP: nothing on the server draws a crosshair.
+
+**Check it**
+
+```bash
+composer run dev
+```
+
+- As a guest, panel **4 · Uložit** on http://localhost:8000 links to log in and register.
+- Log in, type a name and click **Uložit do účtu**. The address changes to `/moje-crosshairy/1` and a toast confirms it.
+- Clear the name and click **Uložit změny**: the panel shows "Pole název crosshairu je povinné."
+- **Moje crosshairy** in the sidebar lists the crosshair with its picture. **Přejmenovat** and **Smazat** work in place, **Otevřít** loads it back into the tool.
+
+`php artisan test` passes 85 tests, 29 of them for the parsers. `npm test` passes 21. PHPStan, `npm run check`, `npm run types:check` and `npm run build` pass.
+
+The parser tests try every branch of the parsers on purpose, but the coverage (NFR-07 asks for 90 %) has not been measured yet. PHP on this machine has no coverage driver (Xdebug or PCOV).
+
 ## Project structure
 
 Only the parts specific to Crosshair Bridge are listed. Everything else is the standard Laravel layout.
@@ -349,6 +503,29 @@ resources/js/components/bridge/   the original app's components
 ├── how-to.tsx                    install steps for Kovaak's and Aim Lab
 └── game-support.tsx              which games have a share code
 tests/Feature/ToolPagesTest.php   both pages open for guests and users
+app/Models/
+├── Crosshair.php                 a saved crosshair: game, settings JSON, share code
+└── SensitivitySetup.php          a saved sensitivity: game, sens, DPI, new DPI
+database/migrations/…_create_crosshairs_table.php, …_create_sensitivity_setups_table.php
+database/factories/               test data for users, crosshairs and setups
+database/seeders/DatabaseSeeder.php  test user with sample saved items
+tests/Feature/SavedItemsTest.php  saved items belong to one user, deleted with the account
+app/Crosshair/                    the games in PHP, for checking saved crosshairs
+├── Game.php                      shared interface: id, defaults, rules, code parser
+├── Games.php                     list of the games
+├── Games/                        Cs2, Valorant, Overwatch, Custom
+├── Cs2ShareCode.php              CS2 code text ↔ bytes (base 57)
+├── Numbers.php                   rounding like JavaScript
+└── CodeException.php             unreadable code, message translated in lang/cs.json
+app/Http/Controllers/SavedCrosshairController.php  /moje-crosshairy: list, save, open, change, delete
+app/Http/Requests/StoreCrosshairRequest.php, UpdateCrosshairRequest.php  checks a crosshair with its game's rules
+app/Rules/ShareCode.php           the code must be readable by the game
+app/Policies/CrosshairPolicy.php  only the owner opens, changes or deletes
+resources/js/pages/crosshairs/index.tsx  the Moje crosshairy page
+resources/js/components/bridge/save-panel.tsx  panel 4 · Uložit on the crosshair page
+resources/js/components/bridge/crosshair-thumbnail.tsx  small picture of a saved crosshair
+tests/Unit/Crosshair/             PHP parser tests, the same codes as codes.test.ts
+tests/Feature/SavedCrosshairsTest.php  saving, checking, owner only, request limit
 lang/
 ├── cs.json                       Czech texts of the account pages and emails, keyed by English
 └── cs/                           Czech validation, login and password reset messages
@@ -369,7 +546,8 @@ resources/js/lib/
 │   ├── games/
 │   │   ├── types.ts              GameDef and FieldDef: how a game and its form are described
 │   │   └── index.ts              CS2, Valorant, Overwatch 2 and custom editor; resolutions
-│   └── codes.test.ts             tests for parsers, models and layout
+│   ├── codes.test.ts             tests for parsers, models and layout
+│   └── state.test.ts             tests for opening a saved crosshair and the code to save
 └── sensitivity/                  sensitivity converter logic
     ├── sens.ts                   yaw per game, conversion, cm/360
     ├── state.ts                  tool state and repair of saved state

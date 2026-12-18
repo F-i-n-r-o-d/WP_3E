@@ -118,3 +118,37 @@ export function reviveState(stored: unknown): AppState {
     }
     return base;
 }
+
+/** Uložený crosshair z účtu, jak ho posílá server. */
+export interface SavedState {
+    name: string;
+    game: GameId;
+    settings: Values;
+    code: string | null;
+}
+
+/** Otevře uložený crosshair: přepne na jeho hru a nastaví jeho hodnoty i kód. */
+export function openSaved(state: AppState, saved: SavedState): AppState {
+    return {
+        ...state,
+        game: saved.game,
+        vals: {
+            ...state.vals,
+            [saved.game]: { ...GAMES[saved.game].defaults, ...saved.settings },
+        },
+        codes: { ...state.codes, [saved.game]: saved.code ?? '' },
+        info: {
+            ...state.info,
+            [saved.game]: saved.code
+                ? { ok: true, msg: `Kód uloženého crosshairu „${saved.name}“` }
+                : undefined,
+        },
+    };
+}
+
+/** Kód, který se uloží s crosshairem: jen platný kód aktuální hry, jinak null. */
+export function codeToSave(state: AppState): string | null {
+    const code = state.codes[state.game]?.trim();
+    if (!code || !GAMES[state.game].code) return null;
+    return applyCode(state.game, code).status.ok ? code : null;
+}

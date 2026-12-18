@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CrosshairController;
+use App\Http\Controllers\SavedCrosshairController;
 use App\Http\Controllers\SensitivityController;
 use Illuminate\Support\Facades\Route;
 
@@ -9,6 +10,15 @@ Route::get('citlivost', SensitivityController::class)->name('sensitivity');
 
 Route::middleware(['auth'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
+
+    Route::get('moje-crosshairy', [SavedCrosshairController::class, 'index'])->name('crosshairs.index');
+    Route::get('moje-crosshairy/{crosshair}', [SavedCrosshairController::class, 'show'])->name('crosshairs.show');
+
+    Route::middleware('throttle:60,1')->group(function () {
+        Route::post('moje-crosshairy', [SavedCrosshairController::class, 'store'])->name('crosshairs.store');
+        Route::patch('moje-crosshairy/{crosshair}', [SavedCrosshairController::class, 'update'])->name('crosshairs.update');
+        Route::delete('moje-crosshairy/{crosshair}', [SavedCrosshairController::class, 'destroy'])->name('crosshairs.destroy');
+    });
 });
 
 require __DIR__.'/settings.php';

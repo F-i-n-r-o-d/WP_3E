@@ -118,14 +118,14 @@ Aplikace splňuje WCAG 2.1 na úrovni AA: všechna pole mají popisky, celá apl
 #### NFR-05 Bezpečnost
 - Kódy crosshairů i parametry se znovu validují na serveru (Laravel Form Requests), nejen v prohlížeči.
 - Všechny formuláře chrání CSRF token.
-- Import kódu a export PNG mají omezený počet požadavků (např. 60 za minutu na IP adresu).
+- Import kódu i export PNG běží v prohlížeči a nic na server neposílají. Ukládání, úpravy a mazání crosshairů mají omezený počet požadavků (60 za minutu na uživatele).
 - Hesla se ukládají jen jako hash (bcrypt nebo Argon2).
 
 #### NFR-06 Ochrana osobních údajů
-Aplikace ukládá jen e-mail, hash hesla a uložené crosshairy. Uživatel může smazat účet i se všemi daty (GDPR). Bez přihlášení se nic neukládá na server.
+Aplikace ukládá jen jméno (přezdívku), e-mail, hash hesla, uložené crosshairy a uložená nastavení citlivosti. Uživatel může smazat účet i se všemi daty (GDPR). Bez přihlášení se nic neukládá na server.
 
 #### NFR-07 Udržovatelnost a rozšiřitelnost
-- Každá hra je samostatná třída se společným rozhraním (parser kódu, výchozí hodnoty, převod na pixelový model). Přidání další hry nevyžaduje změny v ostatních hrách.
+- Každá hra je samostatná PHP třída se společným rozhraním (parser kódu, výchozí hodnoty, pravidla validace). Přidání další hry nevyžaduje změny v ostatních hrách. Převod na pixelový model a kreslení náhledu běží v prohlížeči (TypeScript), protože server crosshair nekreslí.
 - Kód dodržuje PSR-12.
 - Parsery kódů mají unit testy (PHPUnit nebo Pest) s pokrytím aspoň 90 %.
 
