@@ -40,3 +40,36 @@ export function reviveSensState(stored: unknown): SensState {
     if (inRange(s.toDpi, SENS_LIMITS.dpi)) base.toDpi = s.toDpi;
     return base;
 }
+
+/** Uložená citlivost z účtu, jak ji posílá server. */
+export interface SavedSensValues {
+    source_game: SensGameId;
+    sens: number;
+    dpi: number;
+    target_dpi: number | null;
+}
+
+/** Otevře uloženou citlivost: nastaví hru, citlivost, DPI a případně nové DPI. */
+export function openSavedSens(
+    state: SensState,
+    saved: SavedSensValues,
+): SensState {
+    return {
+        ...state,
+        from: saved.source_game,
+        sens: saved.sens,
+        dpi: saved.dpi,
+        changeDpi: saved.target_dpi !== null,
+        toDpi: saved.target_dpi ?? state.toDpi,
+    };
+}
+
+/** Hodnoty, které se uloží do účtu; nové DPI jen tehdy, když je zapnuté. */
+export function sensToSave(state: SensState): SavedSensValues {
+    return {
+        source_game: state.from,
+        sens: state.sens,
+        dpi: state.dpi,
+        target_dpi: state.changeDpi ? state.toDpi : null,
+    };
+}

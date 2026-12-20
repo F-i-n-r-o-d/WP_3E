@@ -1,9 +1,12 @@
 import { Head } from '@inertiajs/react';
 import { useCallback, useState } from 'react';
+import SavedSensitivityController from '@/actions/App/Http/Controllers/SavedSensitivityController';
 import { NumberField } from '@/components/bridge/fields/number-field';
 import { ToggleField } from '@/components/bridge/fields/toggle-field';
+import { SavePanel } from '@/components/bridge/save-panel';
 import { Button, Chip, Panel } from '@/components/bridge/ui';
 import { usePersistentState } from '@/hooks/use-persistent-state';
+import { useTranslations } from '@/hooks/use-translations';
 import ToolLayout from '@/layouts/tool-layout';
 import {
     cmPer360,
@@ -14,11 +17,15 @@ import {
 } from '@/lib/sensitivity/sens';
 import {
     initialSensState,
+    openSavedSens,
     reviveSensState,
     SENS_LIMITS,
     SENS_STORAGE_KEY,
+    sensToSave,
     type SensState,
 } from '@/lib/sensitivity/state';
+import { index as savedSetups } from '@/routes/sensitivity-setups';
+import type { SavedSensitivitySetup } from '@/types/saved';
 
 const NOTES: { title: string; text: string }[] = [
     {
@@ -57,12 +64,26 @@ function Stat({
     );
 }
 
-export default function Sensitivity() {
+export default function Sensitivity({
+    saved,
+}: {
+    saved?: SavedSensitivitySetup;
+}) {
+    const t = useTranslations();
     const [state, setState] = usePersistentState<SensState>(
         SENS_STORAGE_KEY,
         initialSensState,
         reviveSensState,
     );
+
+    // Otevřená citlivost z účtu přepíše hodnoty stránky jednou, když přijde
+    // (postup z dokumentace Reactu pro úpravu stavu podle nových props).
+    const [openedId, setOpenedId] = useState<number | null>(null);
+
+    if (saved && saved.id !== openedId) {
+        setOpenedId(saved.id);
+        setState((s) => openSavedSens(s, saved));
+    }
     const patch = useCallback(
         (p: Partial<SensState>) => setState((s) => ({ ...s, ...p })),
         [setState],
@@ -94,77 +115,93 @@ export default function Sensitivity() {
         <ToolLayout tool="sens">
             <Head title="Citlivost" />
             <div className="grid items-start gap-x-[22px] gap-y-[18px] min-[901px]:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
-                <Panel
-                    id="sens-source-label"
-                    label="1 · Tvoje citlivost"
-                    className="min-[901px]:sticky min-[901px]:top-3.5"
-                >
-                    <div
-                        role="group"
-                        aria-label="Hra, ze které převádíš"
-                        className="flex flex-wrap gap-1.5"
-                    >
-                        {SENS_ORDER.map((id) => (
-                            <Chip
-                                key={id}
-                                pressed={id === state.from}
-                                onClick={() => patch({ from: id })}
-                            >
-                                {SENS_GAMES[id].name}
-                            </Chip>
-                        ))}
-                    </div>
+                <div className="grid gap-[18px] min-[901px]:sticky min-[901px]:top-3.5">
+                    <Panel id="sens-source-label" label="1 · Tvoje citlivost">
+                        <div
+                            role="group"
+                            aria-label="Hra, ze které převádíš"
+                            className="flex flex-wrap gap-1.5"
+                        >
+                            {SENS_ORDER.map((id) => (
+                                <Chip
+                                    key={id}
+                                    pressed={id === state.from}
+                                    onClick={() => patch({ from: id })}
+                                >
+                                    {SENS_GAMES[id].name}
+                                </Chip>
+                            ))}
+                        </div>
 
-                    <div className="mt-3 grid grid-cols-2 gap-x-3">
-                        <NumberField
-                            id="sens-value"
-                            label={`Citlivost · ${from.name}${from.unit ? ` (${from.unit})` : ''}`}
-                            value={state.sens}
-                            step={from.decimals === 0 ? 1 : 0.01}
-                            {...SENS_LIMITS.sens}
-                            onChange={(sens) => patch({ sens })}
-                        />
-                        <NumberField
-                            id="sens-dpi"
-                            label="DPI myši"
-                            value={state.dpi}
-                            step={50}
-                            {...SENS_LIMITS.dpi}
-                            onChange={(dpi) => patch({ dpi })}
-                        />
-                    </div>
+                        <div className="mt-3 grid grid-cols-2 gap-x-3">
+                            <NumberField
+                                id="sens-value"
+                                label={`Citlivost · ${from.name}${from.unit ? ` (${from.unit})` : ''}`}
+                                value={state.sens}
+                                step={from.decimals === 0 ? 1 : 0.01}
+                                {...SENS_LIMITS.sens}
+                                onChange={(sens) => patch({ sens })}
+                            />
+                            <NumberField
+                                id="sens-dpi"
+                                label="DPI myši"
+                                value={state.dpi}
+                                step={50}
+                                {...SENS_LIMITS.dpi}
+                                onChange={(dpi) => patch({ dpi })}
+                            />
+                        </div>
 
-                    <ToggleField
-                        id="sens-change-dpi"
-                        label="Převést i na jiné DPI"
-                        checked={state.changeDpi}
-                        onChange={(changeDpi) => patch({ changeDpi })}
+                        <ToggleField
+                            id="sens-change-dpi"
+                            label="Převést i na jiné DPI"
+                            checked={state.changeDpi}
+                            onChange={(changeDpi) => patch({ changeDpi })}
+                        />
+                        {state.changeDpi && (
+                            <NumberField
+                                id="sens-to-dpi"
+                                label="Nové DPI"
+                                value={state.toDpi}
+                                step={50}
+                                hint="Výsledky vpravo budou pro tohle DPI, otočka o 360° zůstane stejně dlouhá."
+                                {...SENS_LIMITS.dpi}
+                                onChange={(toDpi) => patch({ toDpi })}
+                            />
+                        )}
+
+                        <div className="mt-3 grid grid-cols-2 gap-2">
+                            <Stat
+                                label="Na otočku 360°"
+                                value={cm.toFixed(1)}
+                                unit="cm"
+                            />
+                            <Stat
+                                label="Na otočku 360°"
+                                value={(cm / 2.54).toFixed(1)}
+                                unit="in"
+                            />
+                        </div>
+                    </Panel>
+                    <SavePanel
+                        key={saved?.id ?? 'new'}
+                        label={t('3 · Save')}
+                        texts={{
+                            guest: t('To save sensitivities to your account,'),
+                            name: t('Setup name'),
+                            placeholder: t('e.g. Main mouse'),
+                            list: t('My sensitivities'),
+                        }}
+                        saved={saved}
+                        data={{ ...sensToSave(state) }}
+                        storeUrl={SavedSensitivityController.store.url()}
+                        updateUrl={
+                            saved &&
+                            SavedSensitivityController.update.url(saved.id)
+                        }
+                        listHref={savedSetups()}
                     />
-                    {state.changeDpi && (
-                        <NumberField
-                            id="sens-to-dpi"
-                            label="Nové DPI"
-                            value={state.toDpi}
-                            step={50}
-                            hint="Výsledky vpravo budou pro tohle DPI, otočka o 360° zůstane stejně dlouhá."
-                            {...SENS_LIMITS.dpi}
-                            onChange={(toDpi) => patch({ toDpi })}
-                        />
-                    )}
-
-                    <div className="mt-3 grid grid-cols-2 gap-2">
-                        <Stat
-                            label="Na otočku 360°"
-                            value={cm.toFixed(1)}
-                            unit="cm"
-                        />
-                        <Stat
-                            label="Na otočku 360°"
-                            value={(cm / 2.54).toFixed(1)}
-                            unit="in"
-                        />
-                    </div>
-                </Panel>
+                </div>
 
                 <Panel
                     id="sens-result-label"
