@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\DiscoveryController;
+use App\Http\Controllers\PlantInfoController;
 use App\Http\Controllers\PlantSpotController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SpeciesController;
@@ -25,11 +27,19 @@ Route::middleware('auth')->group(function () {
     Route::middleware('throttle:120,1')->group(function () {
         Route::get('/api/spots', [PlantSpotController::class, 'inBounds'])->name('spots.bounds');
         Route::get('/api/species/search', [SpeciesController::class, 'search'])->name('species.search');
+        Route::get('/api/plants/info', [PlantInfoController::class, 'show'])->name('plants.info');
+        Route::get('/api/discoveries', [DiscoveryController::class, 'index'])->name('discoveries.index');
     });
 
     Route::post('/api/spots', [PlantSpotController::class, 'store'])
         ->middleware('throttle:30,1')
         ->name('spots.store');
+
+    // Smazání vlastní rostliny a zalogování cizí
+    Route::delete('/api/spots/{spot}', [PlantSpotController::class, 'destroy'])->name('spots.destroy');
+    Route::post('/api/spots/{spot}/discoveries', [DiscoveryController::class, 'store'])
+        ->middleware('throttle:30,1')
+        ->name('discoveries.store');
 });
 
 require __DIR__.'/auth.php';

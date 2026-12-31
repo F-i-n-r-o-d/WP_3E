@@ -44,6 +44,8 @@ return [
         'password_confirmation' => 'potvrzení hesla',
         'current_password' => 'současné heslo',
         'photo' => 'fotka',
+        'comment' => 'poznámka',
+        'accuracy' => 'přesnost GPS',
         'latitude' => 'zeměpisná šířka',
         'longitude' => 'zeměpisná délka',
         'gbif_key' => 'druh rostliny',

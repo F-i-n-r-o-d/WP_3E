@@ -1,3 +1,274 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* =====================================================================
+   HerbGo – design tokeny
+   Terénní atlas / skandinávský minimalismus: teplý papír, antracitový text,
+   jediný akcent (lesní zelená), oddělování tenkými linkami místo stínů.
+   ===================================================================== */
+:root {
+    --hg-bg: #FAF9F6;
+    --hg-surface: #FFFFFF;
+    --hg-ink: #1A1A1A;
+    --hg-muted: #5E5E58;
+    --hg-line: #E5E5E0;
+    --hg-line-strong: #CFCFC8;
+    --hg-accent: #2D4A3E;
+    --hg-accent-hover: #243D33;
+    --hg-accent-soft: #F1F4F2;
+    --hg-danger: #8C2F2F;
+    --hg-radius: 8px;
+    --hg-radius-sm: 6px;
+    --hg-radius-lg: 10px;
+    --hg-sheet-w: 400px;
+}
+
+[hidden] { display: none !important; }
+
+body.hg-map-page {
+    margin: 0;
+    overflow: hidden;
+    background: var(--hg-bg);
+    color: var(--hg-ink);
+    font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Mapa ---------- */
+#map {
+    position: fixed;
+    inset: 0;
+    height: 100vh;
+    height: 100dvh;
+    z-index: 0;
+    background: #ECEBE6;
+}
+.leaflet-container { font-family: inherit; }
+/* Dlaždice mírně odbarvíme, aby piny a bílé ovládací prvky byly čitelné */
+.leaflet-tile-pane { filter: saturate(.55) contrast(.96) brightness(1.02); }
+.leaflet-control-attribution {
+    font-size: 10px !important;
+    background: rgba(250, 249, 246, .92) !important;
+    color: var(--hg-muted) !important;
+}
+.leaflet-control-attribution a { color: var(--hg-muted) !important; }
+
+/* ---------- Piny a shluky ---------- */
+.hg-pin-wrap { background: none !important; border: 0 !important; display: flex; align-items: center; justify-content: center; }
+.hg-pin {
+    width: 18px; height: 18px; border-radius: 50%; box-sizing: border-box;
+    background: var(--hg-accent); border: 2px solid #fff;
+}
+.hg-pin.mine { background: #fff; border: 5px solid var(--hg-accent); }
+.hg-pin.logged { background: #86A394; }
+
+.hg-cluster {
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%; box-sizing: border-box;
+    background: #fff; border: 1.5px solid var(--hg-accent); color: var(--hg-accent);
+    font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums;
+}
+.hg-cluster.m { font-size: 15px; }
+.hg-cluster.l { font-size: 16px; background: var(--hg-accent); color: #fff; border-color: #fff; }
+
+/* ---------- Ovládací prvky na mapě (v dosahu palce, dole) ---------- */
+.hg-actions {
+    position: fixed; z-index: 1000;
+    left: 12px; right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    display: flex; align-items: flex-end; justify-content: space-between;
+    pointer-events: none;
+}
+.hg-actions > * { pointer-events: auto; }
+.hg-actions-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+
+.hg-fab {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 48px; min-width: 48px; padding: 0 16px;
+    background: #fff; color: var(--hg-ink);
+    border: 1px solid var(--hg-line-strong); border-radius: var(--hg-radius);
+    font: 500 15px/1 Inter, ui-sans-serif, system-ui, sans-serif;
+    cursor: pointer;
+}
+.hg-fab:hover { background: var(--hg-accent-soft); }
+.hg-fab svg { width: 20px; height: 20px; flex: none; }
+.hg-fab-icon { padding: 0; width: 48px; }
+.hg-fab-primary { background: var(--hg-accent); border-color: var(--hg-accent); color: #fff; }
+.hg-fab-primary:hover { background: var(--hg-accent-hover); }
+.hg-fab:disabled { opacity: .55; cursor: wait; }
+
+/* Hláška, když v okolí nic není */
+.hg-hint {
+    position: fixed; z-index: 1000; left: 50%; transform: translateX(-50%);
+    top: max(12px, env(safe-area-inset-top));
+    max-width: 92vw; white-space: nowrap;
+    background: #fff; border: 1px solid var(--hg-line-strong); border-radius: var(--hg-radius);
+    padding: 8px 14px; font-size: 14px; color: var(--hg-muted); pointer-events: none;
+}
+
+.hg-toast {
+    position: fixed; z-index: 1300; left: 50%; transform: translateX(-50%);
+    top: max(12px, env(safe-area-inset-top));
+    max-width: 92vw; text-align: center;
+    background: var(--hg-ink); color: #fff; border-radius: var(--hg-radius);
+    padding: 10px 16px; font-size: 14px; line-height: 1.4;
+}
+
+/* ---------- Panely: spodní vysouvací panel (mobil) / boční panel (desktop) ---------- */
+.hg-backdrop { position: fixed; inset: 0; z-index: 1090; background: rgba(26, 26, 26, .3); }
+
+.hg-sheet {
+    position: fixed; z-index: 1100;
+    left: 0; right: 0; bottom: 0;
+    max-height: 88vh; max-height: 88dvh;
+    display: flex; flex-direction: column;
+    background: var(--hg-bg); color: var(--hg-ink);
+    border-top: 1px solid var(--hg-line-strong);
+    border-radius: var(--hg-radius-lg) var(--hg-radius-lg) 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    animation: hg-sheet-up .18s ease-out;
+}
+.hg-sheet::before {            /* úchyt panelu (jen vizuální) */
+    content: ''; display: block; flex: none;
+    width: 36px; height: 4px; border-radius: 2px;
+    background: var(--hg-line-strong); margin: 8px auto 0;
+}
+.hg-sheet-head {
+    flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 4px 8px 4px 20px; border-bottom: 1px solid var(--hg-line);
+}
+.hg-sheet-title { font-family: "Source Serif 4", Georgia, serif; font-size: 20px; font-weight: 600; margin: 0; }
+.hg-sheet-body { flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px 20px; -webkit-overflow-scrolling: touch; }
+
+.hg-icon-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; flex: none;
+    background: transparent; border: 0; border-radius: var(--hg-radius);
+    color: var(--hg-ink); cursor: pointer;
+}
+.hg-icon-btn:hover { background: var(--hg-accent-soft); }
+.hg-icon-btn svg { width: 22px; height: 22px; }
+
+@media (min-width: 768px) {
+    .hg-backdrop { background: transparent; }
+    .hg-sheet {
+        left: auto; right: 0; top: 0; bottom: 0;
+        width: var(--hg-sheet-w); max-height: none;
+        border-top: 0; border-left: 1px solid var(--hg-line-strong); border-radius: 0;
+        animation-name: hg-sheet-in;
+    }
+    .hg-sheet::before { display: none; }
+    .hg-sheet-head { padding-top: 8px; padding-bottom: 8px; }
+    .hg-sheet.left { right: auto; left: 0; width: 340px; border-left: 0; border-right: 1px solid var(--hg-line-strong); animation-name: hg-sheet-in-left; }
+    /* Když je otevřený detail, ovládací prvky se posunou, ať je panel nezakrývá */
+    body.has-drawer .hg-actions { right: calc(var(--hg-sheet-w) + 12px); }
+}
+@keyframes hg-sheet-up { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes hg-sheet-in { from { transform: translateX(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes hg-sheet-in-left { from { transform: translateX(-16px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hg-sheet { animation: none; } }
+
+/* ---------- Formulářové prvky ---------- */
+.hg-label { display: block; font-size: 13px; font-weight: 500; color: var(--hg-muted); margin-bottom: 6px; }
+.hg-input {
+    display: block; width: 100%; min-height: 48px; box-sizing: border-box;
+    padding: 10px 12px; font: 400 16px/1.3 Inter, ui-sans-serif, system-ui, sans-serif;   /* 16 px = iOS nezoomuje */
+    color: var(--hg-ink); background: #fff;
+    border: 1px solid var(--hg-line-strong); border-radius: var(--hg-radius);
+}
+textarea.hg-input { min-height: 88px; resize: vertical; }
+.hg-input::placeholder { color: #8A8A84; }
+.hg-input:focus, .hg-btn:focus-visible, .hg-fab:focus-visible, .hg-icon-btn:focus-visible, .hg-row:focus-visible {
+    outline: 2px solid var(--hg-accent); outline-offset: 1px; border-color: var(--hg-accent);
+}
+
+.hg-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 48px; padding: 0 18px; box-sizing: border-box;
+    font: 500 15px/1 Inter, ui-sans-serif, system-ui, sans-serif;
+    background: #fff; color: var(--hg-ink);
+    border: 1px solid var(--hg-line-strong); border-radius: var(--hg-radius); cursor: pointer;
+}
+.hg-btn:hover { background: var(--hg-accent-soft); }
+.hg-btn-primary { background: var(--hg-accent); border-color: var(--hg-accent); color: #fff; }
+.hg-btn-primary:hover { background: var(--hg-accent-hover); }
+.hg-btn-danger { color: var(--hg-danger); border-color: #D9BDBD; }
+.hg-btn-danger:hover { background: #FAF1F1; }
+.hg-btn:disabled { opacity: .5; cursor: not-allowed; }
+.hg-btn-block { display: flex; width: 100%; }
+.hg-btn-row { display: flex; gap: 8px; margin-top: 20px; }
+.hg-btn-row .hg-btn { flex: 1; }
+.hg-btn-row .hg-btn-primary { flex: 2; }
+
+.hg-dropzone {
+    position: relative; display: flex; align-items: center; justify-content: center; text-align: center;
+    height: 168px; overflow: hidden; cursor: pointer;
+    background: #fff; color: var(--hg-muted);
+    border: 1px dashed var(--hg-line-strong); border-radius: var(--hg-radius);
+}
+.hg-dropzone:hover { border-color: var(--hg-accent); }
+.hg-dropzone img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hg-field { margin-top: 16px; position: relative; }
+.hg-error { margin: 12px 0 0; padding: 10px 12px; font-size: 14px; color: var(--hg-danger); background: #FAF1F1; border: 1px solid #E8CFCF; border-radius: var(--hg-radius); }
+.hg-note { margin: 12px 0 0; font-size: 13px; color: var(--hg-muted); }
+
+.hg-suggest {
+    position: absolute; left: 0; right: 0; top: 100%; margin: 4px 0 0; padding: 0; list-style: none; z-index: 5;
+    max-height: 240px; overflow-y: auto; background: #fff;
+    border: 1px solid var(--hg-line-strong); border-radius: var(--hg-radius);
+}
+.hg-chip {
+    display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 10px 12px;
+    background: var(--hg-accent-soft); border: 1px solid var(--hg-line); border-radius: var(--hg-radius);
+}
+
+/* ---------- Typografie ---------- */
+.hg-latin { font-family: "Source Serif 4", Georgia, serif; font-style: italic; color: var(--hg-accent); }
+.hg-title { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.25; }
+.hg-muted { color: var(--hg-muted); }
+
+/* Tabulka údajů oddělená tenkými linkami */
+.hg-facts { margin: 16px 0 0; padding: 0; border-top: 1px solid var(--hg-line); }
+.hg-facts > div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--hg-line); font-size: 14px; }
+.hg-facts dt { color: var(--hg-muted); }
+.hg-facts dd { margin: 0; text-align: right; font-weight: 500; }
+
+/* Obrázek rostliny */
+.hg-photo { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: var(--hg-line); border: 1px solid var(--hg-line); border-radius: var(--hg-radius); }
+.hg-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* ---------- Seznamy (řádky oddělené linkou, žádné vnořené karty) ---------- */
+.hg-list { list-style: none; margin: 0; padding: 0; }
+.hg-list > li { border-bottom: 1px solid var(--hg-line); }
+.hg-row {
+    display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; box-sizing: border-box;
+    padding: 12px 4px; text-align: left; background: transparent; border: 0; color: inherit;
+    font: inherit; cursor: pointer; text-decoration: none;
+}
+.hg-row:hover { background: var(--hg-accent-soft); }
+.hg-row .hg-row-main { flex: 1; min-width: 0; }
+.hg-row .hg-row-title { font-size: 16px; font-weight: 500; }
+.hg-row .hg-row-sub { font-size: 13px; color: var(--hg-muted); }
+.hg-row svg.hg-ico { width: 22px; height: 22px; flex: none; color: var(--hg-accent); }
+.hg-row.active { font-weight: 600; box-shadow: inset 2px 0 0 var(--hg-accent); padding-left: 12px; }
+.hg-row .hg-count { font-size: 14px; font-weight: 600; color: var(--hg-accent); font-variant-numeric: tabular-nums; }
+.hg-thumb { position: relative; width: 56px; height: 56px; flex: none; overflow: hidden; background: var(--hg-line); border-radius: var(--hg-radius-sm); border: 1px solid var(--hg-line); }
+.hg-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+.hg-section-label { margin: 20px 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--hg-muted); }
+.hg-stats { display: flex; margin: 0 0 4px; border-top: 1px solid var(--hg-line); border-bottom: 1px solid var(--hg-line); }
+.hg-stats > div { flex: 1; padding: 12px 0; }
+.hg-stats > div + div { padding-left: 16px; border-left: 1px solid var(--hg-line); }
+.hg-stats strong { display: block; font-family: "Source Serif 4", Georgia, serif; font-size: 24px; font-weight: 600; color: var(--hg-accent); line-height: 1.1; }
+.hg-stats span { font-size: 13px; color: var(--hg-muted); }
+
+.hg-prose p { margin: 0 0 12px; font-family: "Source Serif 4", Georgia, serif; font-size: 16px; line-height: 1.6; }
+.hg-example { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; margin: 0 6px 6px 0; font-size: 14px; background: #fff; border: 1px solid var(--hg-line-strong); border-radius: var(--hg-radius-sm); cursor: pointer; }
+.hg-example:hover { background: var(--hg-accent-soft); }
+.hg-help p { margin: 4px 0 0; font-size: 14px; color: var(--hg-muted); }
+.hg-help h3 { margin: 18px 0 0; font-size: 15px; font-weight: 600; }
+.hg-legend { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 14px; }
+.hg-legend .hg-pin-wrap { width: 28px; height: 28px; }
