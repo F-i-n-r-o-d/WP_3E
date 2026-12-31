@@ -30,7 +30,11 @@ class PlantSpotController extends Controller
             'east'  => ['nullable', 'numeric', 'between:-180,180'],
         ]);
 
+        $userId = $request->user()->id;
+
         $spots = PlantSpot::with(['species', 'user:id,name'])
+            ->withCount('discoveries')
+            ->withExists(['discoveries as logged_by_me' => fn ($q) => $q->where('user_id', $userId)])
             ->when($request->filled(['south', 'north', 'west', 'east']), function ($query) use ($bounds) {
                 $query->whereBetween('latitude', [$bounds['south'], $bounds['north']])
                       ->whereBetween('longitude', [$bounds['west'], $bounds['east']]);
@@ -38,13 +42,13 @@ class PlantSpotController extends Controller
             ->latest()
             ->limit(self::MAX_SPOTS)
             ->get()
-            ->map(fn (PlantSpot $spot) => $this->transform($spot))
+            ->map(fn (PlantSpot $spot) => $spot->toApiArray())
             ->values();
 
         return response()->json($spots);
     }
 
-    // Uložení nového nálezu (fotka + druh + poloha)
+    // Uložení nového nálezu (fotka + druh + poloha z GPS)
     public function store(StorePlantSpotRequest $request): JsonResponse
     {
         $data = $request->validated();
@@ -71,24 +75,22 @@ class PlantSpotController extends Controller
 
         $spot->load(['species', 'user:id,name']);
 
-        return response()->json($this->transform($spot), 201);
+        return response()->json($spot->toApiArray(), 201);
     }
 
-    private function transform(PlantSpot $spot): array
+    // Smazání rostliny – může jen ten, kdo ji přidal
+    public function destroy(Request $request, PlantSpot $spot): JsonResponse
     {
-        return [
-            'id'         => $spot->id,
-            'latitude'   => (float) $spot->latitude,
-            'longitude'  => (float) $spot->longitude,
-            'photo_url'  => $spot->photo_path ? Storage::disk('public')->url($spot->photo_path) : null,
-            'author'     => $spot->user?->name ?? 'Neznámý uživatel',
-            'created_at' => $spot->created_at?->format('j. n. Y'),
-            'species'    => [
-                'common_name'     => $spot->species?->common_name,
-                'scientific_name' => $spot->species?->scientific_name,
-                'family'          => $spot->species?->family,
-                'genus'           => $spot->species?->genus,
-            ],
-        ];
+        abort_unless($spot->user_id === $request->user()->id, 403, 'Rostlinu může smazat jen ten, kdo ji přidal.');
+
+        // Smažeme i soubory s fotkami (rostliny i všech logů)
+        $paths = $spot->discoveries()->pluck('photo_path')->push($spot->photo_path)->filter()->all();
+
+        $spot->discoveries()->delete();
+        $spot->delete();
+
+        Storage::disk('public')->delete($paths);
+
+        return response()->json(['deleted' => true]);
     }
 }

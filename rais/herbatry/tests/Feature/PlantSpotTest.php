@@ -6,8 +6,8 @@ use App\Models\PlantSpot;
 use App\Models\Species;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\FakeImage;
 use Tests\TestCase;
 
 class PlantSpotTest extends TestCase
@@ -24,7 +24,8 @@ class PlantSpotTest extends TestCase
             'genus'           => 'Bellis',
             'latitude'        => 50.0343,
             'longitude'       => 15.7812,
-            'photo'           => UploadedFile::fake()->image('daisy.jpg', 800, 600),
+            'accuracy'        => 12,
+            'photo'           => FakeImage::png('daisy.png'),
         ], $overrides);
     }
 
@@ -60,11 +61,35 @@ class PlantSpotTest extends TestCase
 
         $this->actingAs($user)->postJson(route('spots.store'), $this->payload())->assertCreated();
         $this->actingAs($user)->postJson(route('spots.store'), $this->payload([
-            'photo' => UploadedFile::fake()->image('daisy2.jpg'),
+            'photo' => FakeImage::png('daisy2.png'),
         ]))->assertCreated();
 
         $this->assertSame(1, Species::count());
         $this->assertSame(2, PlantSpot::count());
+    }
+
+    public function test_store_rejects_weak_gps_signal(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->postJson(route('spots.store'), $this->payload(['accuracy' => 900]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['accuracy']);
+
+        $this->assertDatabaseCount('plant_spots', 0);
+    }
+
+    public function test_store_without_gps_accuracy_is_rejected_when_nearby_required(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->postJson(route('spots.store'), $this->payload(['accuracy' => null]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['accuracy']);
     }
 
     public function test_store_validates_input(): void
