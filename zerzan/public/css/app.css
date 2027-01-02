@@ -1,0 +1,28 @@
+﻿:root { --bg:#f3eef2; --paper:#fff; --ink:#2b1424; --accent:#8a2456; --line:#d9c9d3; }
+* { box-sizing:border-box; }
+body { margin:0; min-height:100vh; background:var(--bg); color:var(--ink); font:16px/1.5 "Segoe UI",system-ui,sans-serif; }
+header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:1rem; padding:1rem max(1rem, calc(50% - 26rem)); background:var(--ink); color:#fff; }
+header a, header .plain { color:#fff; }
+.brand { font:700 1.5rem Georgia,serif; text-decoration:none; }
+main { max-width:54rem; margin:auto; padding:2rem 1rem; }
+h1,h2 { font-family:Georgia,serif; margin:.5rem 0; }
+h2 { font-size:1.25rem; }
+a { color:var(--accent); }
+.row { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.5rem; }
+input,select,textarea { font:inherit; padding:.65rem .8rem; border:1px solid var(--line); border-radius:8px; background:var(--paper); color:var(--ink); }
+input:focus,select:focus,textarea:focus { outline:3px solid #d58bb0; outline-offset:1px; }
+button,.button { font:inherit; font-weight:600; padding:.65rem 1.2rem; border:0; border-radius:8px; background:var(--accent); color:#fff; cursor:pointer; text-decoration:none; }
+button:hover,.button:hover { filter:brightness(1.15); }
+button.plain { background:none; color:var(--accent); font-weight:400; text-decoration:underline; padding:0 .5rem; }
+main:has(> .stack) { width:calc(100% - 2rem); max-width:28rem; margin:3rem auto; padding:2rem; background:var(--paper); border-top:8px solid var(--accent); border-radius:14px; box-shadow:0 12px 35px rgba(43,20,36,.15); }
+main:has(> .stack) h1, main:has(> .stack) > p { text-align:center; }
+.stack { display:grid; gap:1rem; margin-top:1rem; }
+.stack label { display:grid; gap:.3rem; font-weight:600; }
+.stack label.check { display:flex; align-items:center; gap:.5rem; font-weight:400; }
+.stack > a { text-align:center; }
+.filters { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin:1.5rem 0; }
+article { background:var(--paper); border-left:6px solid var(--accent); border-radius:10px; padding:.8rem 1.2rem 1.2rem; margin-bottom:1rem; overflow-wrap:anywhere; }
+.stars { color:var(--accent); font-size:1.3rem; }
+.muted { color:#735d6b; margin:0; }
+.notice { background:#d9efdf; padding:.7rem 1rem; border-radius:8px; }
+.errors { background:#fbe0e0; padding:.7rem 2rem; border-radius:8px; }
